@@ -21,7 +21,7 @@ export class NightHall {
     window.addEventListener("keydown", e => {
       if (!this.active) return;
       const key = e.key.toLowerCase();
-      if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d"," "].includes(key)) e.preventDefault();
+      if (["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d","z","q"," "].includes(key)) e.preventDefault();
       if ((key === "e" || key === "enter" || key === " ") && !e.repeat) this.interact();
       this.keys.add(key);
     });
@@ -87,9 +87,9 @@ export class NightHall {
     this.last = time;
     if (this.active) {
       let dx = 0, dy = 0;
-      if (this.keys.has("arrowleft") || this.keys.has("a")) dx--;
+      if (this.keys.has("arrowleft") || this.keys.has("a") || this.keys.has("q")) dx--;
       if (this.keys.has("arrowright") || this.keys.has("d")) dx++;
-      if (this.keys.has("arrowup") || this.keys.has("w")) dy--;
+      if (this.keys.has("arrowup") || this.keys.has("w") || this.keys.has("z")) dy--;
       if (this.keys.has("arrowdown") || this.keys.has("s")) dy++;
       if (dx || dy) {
         const length = Math.hypot(dx,dy) || 1;
