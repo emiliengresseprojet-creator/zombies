@@ -91,8 +91,8 @@ export class NightHall {
     }
     if (closest) return { type:"room", room:closest };
     if (Math.hypot(p.x-450,p.y-104) < 43 && p.dir === "up") return { type:"exit" };
-    if ((Math.hypot(p.x-145,p.y-158) < 45 && p.dir === "left") || (Math.hypot(p.x-755,p.y-158) < 45 && p.dir === "right")) return { type:"window" };
-    if (Math.hypot(p.x-450,p.y-190) < 42 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
+    if ((Math.hypot(p.x-116,p.y-158) < 38 && p.dir === "left") || (Math.hypot(p.x-784,p.y-158) < 38 && p.dir === "right")) return { type:"window" };
+    if (!this.isNight && Math.hypot(p.x-450,p.y-190) < 42 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
     return null;
   }
 
@@ -141,13 +141,21 @@ export class NightHall {
       [28,365,330,105],[542,365,330,105]
     ];
     rooms.forEach((r,i)=>{
-      c.fillStyle=i%2?"#15100f":"#111311";c.fillRect(...r);
-      c.strokeStyle="#392d27";c.lineWidth=5;c.strokeRect(...r);
-      c.fillStyle="#43352c";c.fillRect(r[0]+22,r[1]+24,95,35);
-      c.fillStyle="#29211d";c.fillRect(r[0]+28,r[1]+29,83,24);
+      c.fillStyle=i%2?"#171311":"#121613";c.fillRect(...r);
+      c.fillStyle="#302821";c.fillRect(r[0]+12,r[1]+12,r[2]-24,r[3]-24);
+      c.strokeStyle="#574638";c.lineWidth=5;c.strokeRect(...r);
+      c.fillStyle="rgba(164,126,77,.10)";c.fillRect(r[0]+18,r[1]+18,r[2]-36,r[3]-36);
+      c.fillStyle="#090d0c";c.fillRect(r[0]+34,r[1]+28,112,58);
+      c.fillStyle="#6a5545";c.fillRect(r[0]+39,r[1]+32,102,49);
+      c.fillStyle="#b8aa8d";c.fillRect(r[0]+44,r[1]+36,27,17);
+      c.fillStyle="#514b43";c.fillRect(r[0]+44,r[1]+55,91,22);
+      c.fillStyle="#77604c";c.fillRect(r[0]+44,r[1]+55,91,5);
+      c.fillStyle="#684b35";c.fillRect(r[0]+164,r[1]+34,32,28);
+      c.fillStyle="#c2a16b";c.fillRect(r[0]+175,r[1]+26,10,8);
+      c.fillStyle="rgba(209,166,91,.16)";c.fillRect(r[0]+151,r[1]+22,58,50);
       c.fillStyle="#82704f";c.font="10px monospace";c.textAlign="left";
       c.fillText("CHAMBRE "+String(i+1).padStart(2,"0"),r[0]+18,r[1]+r[3]-14);
-      c.fillStyle="rgba(130,20,30,.09)";c.fillRect(...r);
+      c.fillStyle="rgba(130,20,30,.08)";c.fillRect(...r);
     });
 
     // Couloirs du T : dallage continu.
@@ -167,19 +175,23 @@ export class NightHall {
     c.fillRect(84,100,268,7);c.fillRect(548,100,268,7);
     c.fillRect(84,250,268,5);c.fillRect(548,250,268,5);
 
-    // Fenêtres extérieures dans la galerie supérieure.
-    for(const x of [112,755]){
-      c.fillStyle="#101820";c.fillRect(x,112,72,48);
-      c.fillStyle="#263c45";c.fillRect(x+5,117,62,38);
-      c.fillStyle="rgba(179,43,51,.24)";c.fillRect(x+5,117,62,38);
-      c.strokeStyle="#9b805b";c.lineWidth=4;c.strokeRect(x,112,72,48);
-      c.fillStyle="rgba(190,55,48,.5)";c.fillRect(x+8,124,56,2);
+    // Fenêtres encastrées dans les murs extérieurs : deux baies verticales symétriques.
+    for(const x of [82,800]){
+      c.fillStyle="#080d10";c.fillRect(x,126,18,64,);
+      c.fillStyle="#20343b";c.fillRect(x+3,130,12,56);
+      c.fillStyle="rgba(179,43,51,.22)";c.fillRect(x+3,130,12,56);
+      c.strokeStyle="#a58a61";c.lineWidth=3;c.strokeRect(x+1,127,16,62);
+      c.fillStyle="#b18d5d";c.fillRect(x+8,130,2,56);
+      c.fillRect(x+3,157,12,2);
+      c.fillStyle="rgba(190,55,48,.55)";c.fillRect(x+4,139,10,2);
     }
 
     // Réception au centre du croisement du T.
+    c.fillStyle="rgba(0,0,0,.45)";c.fillRect(380,190,140,9);
     c.fillStyle="#49352a";c.fillRect(385,151,130,38);
     c.fillStyle="#806044";c.fillRect(390,146,120,8);
     c.fillStyle="#201a17";c.fillRect(405,160,90,20);
+    c.fillStyle="#a7895e";c.fillRect(397,154,10,5);c.fillRect(493,154,10,5);
     c.fillStyle="#c6a36a";c.font="9px monospace";c.textAlign="center";c.fillText("RÉCEPTION",450,139);
 
     // Portes : chaque seuil est identifié et interactif.
