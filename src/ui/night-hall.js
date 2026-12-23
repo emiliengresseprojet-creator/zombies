@@ -12,13 +12,14 @@ const DOORS = [
 ];
 
 export class NightHall {
-  constructor(canvas, { onDoor, onWindow, onHint, onRoom } = {}) {
+  constructor(canvas, { onDoor, onWindow, onHint, onRoom, onDesk } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onDoor = onDoor || (() => {});
     this.onWindow = onWindow || (() => {});
     this.onHint = onHint || (() => {});
     this.onRoom = onRoom || ((room) => this.onHint(room.name + " — cette chambre est verrouillée pour le moment."));
+    this.onDesk = onDesk || (() => this.onHint("La réception est déserte."));
     this.player = { x: 450, y: 430, dir: "up", moving: false };
     this.keys = new Set();
     this.active = false;
@@ -96,7 +97,9 @@ export class NightHall {
     if (!target) { this.onHint("Le couloir est silencieux. Approchez-vous d'une porte ou de la réception."); return; }
     if (target.type === "exit") this.onDoor();
     else if (target.type === "window") this.onWindow();
-    else if (target.type === "desk") this.onHint("Le registre de la réception est couvert de noms. Certains ont été rayés à l'ongle.");
+    else if (target.type === "desk") this.onDesk();
+    /* desk text moved to callback */
+    else if (false) this.onHint("Le registre de la réception est couvert de noms. Certains ont été rayés à l'ongle.");
     else this.onRoom(target.room);
   }
 
