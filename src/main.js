@@ -16,6 +16,7 @@ function toast(message) {
   toastTimer = setTimeout(() => $("toast").classList.remove("visible"), 3200);
 }
 function startGame() {
+  $("ending").classList.add("hidden");
   game.start();
   selectedId = game.state.survivors[0]?.id || null;
   showScreen("game");
