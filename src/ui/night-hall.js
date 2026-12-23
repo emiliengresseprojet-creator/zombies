@@ -67,18 +67,25 @@ export class NightHall {
     if (!active) this.keys.clear();
   }
 
-  // Le joueur ne peut marcher que dans l'union des deux branches du T.
+  // Hitbox rectangulaire aux pieds : le décor et les collisions utilisent les mêmes limites.
   isWalkable(x,y) {
-    // Hitbox au niveau des pieds : couloir en T + collision du comptoir et du sas.
-    const r = 8;
-    const vertical = x-r >= 374 && x+r <= 526 && y-13 >= 88 && y+5 <= 472;
-    const horizontal = x-r >= 92 && x+r <= 808 && y-13 >= 108 && y+5 <= 242;
-    if (!(vertical || horizontal)) return false;
-    // Le comptoir forme une vraie barrière : on ne peut ni le traverser ni passer au travers des retours de mur.
-    const insideCounter = x+r > 385 && x-r < 515 && y+5 > 146 && y-13 < 186;
-    const leftReturn = x+r > 374 && x-r < 390 && y+5 > 101 && y-13 < 147;
-    const rightReturn = x+r > 510 && x-r < 526 && y+5 > 101 && y-13 < 147;
-    return !insideCounter && !leftReturn && !rightReturn;
+    const halfW = 7, front = 5, back = 13;
+    const insideVertical = x-halfW >= 374 && x+halfW <= 526 && y-back >= 88 && y+front <= 472;
+    const insideCross = x-halfW >= 92 && x+halfW <= 808 && y-back >= 108 && y+front <= 242;
+    if (!insideVertical && !insideCross) return false;
+
+    // Obstacles solides de la réception : comptoir, retours latéraux et montants.
+    // Les rectangles sont volontairement un peu plus larges que le dessin pour éviter le clipping du sprite.
+    const obstacles = [
+      { left: 382, right: 518, top: 143, bottom: 190 }, // comptoir
+      { left: 368, right: 393, top: 98, bottom: 151 },  // retour gauche
+      { left: 507, right: 532, top: 98, bottom: 151 }   // retour droit
+    ];
+    const player = { left:x-halfW, right:x+halfW, top:y-back, bottom:y+front };
+    return !obstacles.some(o =>
+      player.right > o.left && player.left < o.right &&
+      player.bottom > o.top && player.top < o.bottom
+    );
   }
 
   move(dx,dy,amount) {
@@ -103,7 +110,7 @@ export class NightHall {
     if (closest) return { type:"room", room:closest };
     if (Math.hypot(p.x-450,p.y-104) < 43 && p.dir === "up") return { type:"exit" };
     if ((Math.hypot(p.x-116,p.y-158) < 38 && p.dir === "left") || (Math.hypot(p.x-784,p.y-158) < 38 && p.dir === "right")) return { type:"window" };
-    if (this.isNight && Math.hypot(p.x-450,p.y-197) < 42 && p.dir === "up") return { type:"desk" };
+    if (this.isNight && Math.hypot(p.x-450,p.y-201) < 48 && p.dir === "up") return { type:"desk" };
     return null;
   }
 
