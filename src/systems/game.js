@@ -23,7 +23,7 @@ export class Game {
   }
 
   spawnStartingSurvivors() {
-    const chosen = [CHARACTER_ROSTER[0], CHARACTER_ROSTER[2]];
+    const chosen = CHARACTER_ROSTER;
     this.state.survivors = chosen.map((c, i) => this.makePerson(c, i === 0 ? true : false, true));
   }
 
