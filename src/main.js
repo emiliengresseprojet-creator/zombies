@@ -106,6 +106,7 @@ function render() {
   $("night-controls").classList.toggle("hidden",s.phase !== "night");
   $("night-exploration").classList.toggle("hidden",s.phase !== "night");
   $("day-layout").classList.toggle("hidden",s.phase !== "day");
+  document.body.classList.toggle("night-mode", s.phase === "night" && !s.gameOver);
   nightHall?.setActive(s.phase === "night" && !s.gameOver);
   if (s.phase === "night") {
     const v = game.getCurrentVisitor();
@@ -134,10 +135,12 @@ $("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visit
 $("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
 $("finish-night").onclick = () => { const r=game.finishNight(); if(r.ok) toast("Le jour se lève."); render(); };
 $("restart").onclick = startGame;
-$("menu").onclick = () => nightHall = new NightHall($("hall-canvas"), {
+$("menu").onclick = () => { nightHall?.setActive(false); showScreen("title"); };
+nightHall = new NightHall($("hall-canvas"), {
   onDoor: openVisitor,
   onWindow: () => { const r=game.observeWindow(); toast(r.message); },
-  onHint: toast
+  onHint: toast,
+  onRoom: room => toast("La porte de " + room.name + " est fermée. Il faudra trouver la clé.")
 });
 showScreen("title");
 $("radio").onclick = () => toast(game.state.phase === "day" ? "RADIO : " + (game.getClues().at(-1)?.detail || "Parasites. Aucun signal stable.") : "La radio grésille dans le noir.");
