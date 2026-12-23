@@ -14,7 +14,8 @@ export class Game {
       log: ["08:00 — Le générateur tousse. Une nouvelle journée commence."],
       clueIds: [], inspected: {}, nightIndex: 0,
       outsideReport: "La route est silencieuse. La pluie couvre les bruits lointains.",
-      gameOver: false, outcome: null, electricianBonusUsed: false
+      gameOver: false, outcome: null, electricianBonusUsed: false,
+      accepted: 0, refused: 0, expelled: 0, disappearances: 0
     };
     this.roster = CHARACTER_ROSTER;
     this.spawnStartingSurvivors();
@@ -100,7 +101,7 @@ export class Game {
       ? ["Il raconte comment il a fui la route nationale.", "Il évite votre regard, puis finit par parler de sa famille.", "Son histoire semble cohérente, mais vous manquez de preuves."]
       : ["Il change un détail de son histoire.", "Il vous demande plusieurs fois combien de personnes dorment ici.", "Il parle de la nuit comme s'il l'attendait avec impatience."];
     const message = pick(lines);
-    person.story = message;
+    person.lastDialogue = message;
     this.addLog(person.name + " : « " + message + " »");
     return { ok:true, message };
   }
@@ -111,6 +112,7 @@ export class Game {
     if (index < 0) return { ok:false, message:"Personne introuvable." };
     const person = this.state.survivors[index];
     this.state.survivors.splice(index, 1);
+    this.state.expelled++;
     const message = quarantine
       ? person.name + " est enfermé dans une chambre condamnée. Vous perdez une ration."
       : person.name + " est expulsé du motel. Impossible de revenir en arrière.";
@@ -157,10 +159,12 @@ export class Game {
     let message;
     if (accept) {
       this.state.survivors.push(visitor);
+      this.state.accepted++;
       this.state.food = Math.max(0, this.state.food - 1);
       this.state.visitorsTonight.push(visitor);
       message = visitor.name + " entre. Vous ne savez toujours pas s'il est humain.";
     } else {
+      this.state.refused++;
       message = visitor.name + " repart dans la nuit. Vous ne saurez jamais qui il était.";
     }
     this.state.nightIndex++;
@@ -176,6 +180,7 @@ export class Game {
       if (victims.length) {
         const victim = pick(victims);
         this.state.survivors = this.state.survivors.filter(p => p.id !== victim.id);
+        this.state.disappearances++;
         this.addLog("ALERTE — " + victim.name + " a disparu pendant la nuit. Des traces de lutte restent dans sa chambre.");
       }
     }
@@ -187,6 +192,12 @@ export class Game {
       this.state.energy = Math.max(1, this.state.energy - 1);
     }
     this.state.day++;
+    if (this.state.survivors.length === 0) {
+      this.state.gameOver = true;
+      this.state.outcome = "lost";
+      this.addLog("06:00 — Plus personne ne répond à l'appel. Le motel est tombé.");
+      return { ok:true };
+    }
     this.state.phase = "day";
     this.state.energy = this.state.maxEnergy;
     this.state.electricianBonusUsed = false;
@@ -195,7 +206,7 @@ export class Game {
     if (this.state.day > 10) {
       this.state.gameOver = true;
       this.state.outcome = "win";
-      this.addLog("10e nuit terminée. Les secours arrivent à l'aube. FIN DE LA SURVIE.");
+      this.addLog("10e nuit terminée. Au loin, les sirènes des secours percent enfin le silence.");
     } else {
       this.unlockClues();
       this.addLog("06:00 — Aube. Jour " + this.state.day + ". Il reste " + this.state.survivors.length + " personnes au motel.");
