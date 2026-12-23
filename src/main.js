@@ -1,7 +1,7 @@
 import { Game } from './systems/game.js';
 const $ = id => document.getElementById(id);
 const game = new Game();
-let screen = 'title', yaw = 0, player = {x:2.5,y:2.5}, keys = {}, frame = 0, room = 101;
+let screen = 'title', yaw = Math.PI / 2, player = {x:1.5,y:2.5}, keys = {}, frame = 0, room = 101;
 const map = [
 [1,1,1,1,1,1,1,1,1,1,1,1,1],
 [1,0,0,0,0,0,0,0,0,0,0,0,1],
@@ -68,5 +68,6 @@ function startGame(){game.start();$('people').textContent='0';$('food').textCont
 window.show=show;window.startGame=startGame;window.decide=accept=>{game.decide(accept);$('people').textContent=game.s.people;$('food').textContent=game.s.food;$('log').textContent=game.s.history[0]?.message||'';};
 document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='e'&&screen==='corridor'){const d=nearestDoor();if(d)enterDoor(d);}if(e.key==='Escape'){if(screen==='room')show('corridor');else if(screen==='corridor')show('reception');}});
 document.addEventListener('keyup',e=>keys[e.key]=false);
-$('corridor-canvas').addEventListener('click',()=>{const d=nearestDoor();if(d)enterDoor(d);});
+$('corridor-canvas').addEventListener('click',()=>{const d=nearestDoor();if(d)enterDoor(d);else if(document.pointerLockElement!==$('corridor-canvas'))$('corridor-canvas').requestPointerLock?.();});
+document.addEventListener('mousemove',e=>{if(screen==='corridor'&&document.pointerLockElement===$('corridor-canvas')){yaw+=e.movementX*.003;}});
 $('leave-corridor').onclick=()=>show('reception');$('leave-room').onclick=()=>show('corridor');
