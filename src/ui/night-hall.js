@@ -216,7 +216,13 @@ export class NightHall {
     c.fillStyle="#17191a";c.fillRect(p.x-8,p.y-22+bob,16,24);
     c.fillStyle="#b6a17b";c.fillRect(p.x-6,p.y-32+bob,12,12);
     c.fillStyle="#718b72";c.fillRect(p.x-9,p.y-20+bob,18,14);
-    c.fillStyle="#202528";c.fillRect(p.x-8,p.y-6+bob,6,9);c.fillRect(p.x+2,p.y-6+bob,6,9);
+    const stride=p.moving?Math.sin(t*18)*4:0;
+    c.fillStyle="#202528";
+    c.save();c.translate(p.x-4,p.y-5+bob);c.rotate(p.moving?stride*.035:0);c.fillRect(-3,0,6,10);c.restore();
+    c.save();c.translate(p.x+4,p.y-5+bob);c.rotate(p.moving?-stride*.035:0);c.fillRect(-3,0,6,10);c.restore();
+    c.fillStyle="#718b72";
+    c.save();c.translate(p.x-8,p.y-17+bob);c.rotate(p.moving?-stride*.045:0);c.fillRect(-2,0,4,11);c.restore();
+    c.save();c.translate(p.x+8,p.y-17+bob);c.rotate(p.moving?stride*.045:0);c.fillRect(-2,0,4,11);c.restore();
     c.fillStyle="#e0c99a";c.fillRect(p.x-5,p.y-29+bob,2,2);c.fillRect(p.x+3,p.y-29+bob,2,2);
     const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},d=dirs[p.dir];
     const beam=c.createRadialGradient(p.x,p.y-8,5,p.x+d[0]*100,p.y-8+d[1]*100,155);
