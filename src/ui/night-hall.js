@@ -57,8 +57,10 @@ export class NightHall {
 
   // Le joueur ne peut marcher que dans l'union des deux branches du T.
   isWalkable(x,y) {
-    const vertical = x >= 374 && x <= 526 && y >= 88 && y <= 472;
-    const horizontal = x >= 92 && x <= 808 && y >= 108 && y <= 242;
+    // Hitbox au niveau des pieds : le sprite ne traverse plus les angles.
+    const r = 8;
+    const vertical = x-r >= 374 && x+r <= 526 && y-13 >= 88 && y+5 <= 472;
+    const horizontal = x-r >= 92 && x+r <= 808 && y-13 >= 108 && y+5 <= 242;
     return vertical || horizontal;
   }
 
@@ -75,15 +77,16 @@ export class NightHall {
 
   nearby() {
     const p = this.player;
-    let closest = null, best = 38;
+    let closest = null, best = 31;
     for (const door of DOORS) {
       const d = Math.hypot(p.x-door.x,p.y-door.y);
-      if (d < best) { best=d; closest=door; }
+      const facing = (door.side === "left" && p.dir === "left") || (door.side === "right" && p.dir === "right") || (door.side === "top" && p.dir === "up");
+      if (d < best && facing) { best=d; closest=door; }
     }
     if (closest) return { type:"room", room:closest };
-    if (Math.hypot(p.x-450,p.y-104) < 52) return { type:"exit" };
-    if (Math.hypot(p.x-145,p.y-158) < 55 || Math.hypot(p.x-755,p.y-158) < 55) return { type:"window" };
-    if (Math.hypot(p.x-450,p.y-190) < 48) return { type:"desk" };
+    if (Math.hypot(p.x-450,p.y-104) < 43 && p.dir === "up") return { type:"exit" };
+    if ((Math.hypot(p.x-145,p.y-158) < 45 && p.dir === "left") || (Math.hypot(p.x-755,p.y-158) < 45 && p.dir === "right")) return { type:"window" };
+    if (Math.hypot(p.x-450,p.y-190) < 42 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
     return null;
   }
 
@@ -120,6 +123,8 @@ export class NightHall {
     const c=this.ctx,p=this.player,t=time/1000;
     c.clearRect(0,0,W,H);
     c.fillStyle="#080b0a";c.fillRect(0,0,W,H);
+    // Grain du lino, poussière et petites marques d'humidité.
+    for(let i=0;i<95;i++){const x=(i*173)%W,y=(i*97)%H;c.fillStyle=i%3?"rgba(177,157,117,.035)":"rgba(0,0,0,.12)";c.fillRect(x,y,2+(i%5),1+(i%3));}
 
     // Les pièces sont visibles derrière les murs : elles seront détaillées ensuite.
     const rooms=[
@@ -141,6 +146,8 @@ export class NightHall {
     const tile=(x,y)=>{c.fillStyle=((Math.floor(x/36)+Math.floor(y/36))%2===0)?"#252a25":"#1d231f";c.fillRect(x,y,36,36);};
     for(let y=90;y<480;y+=36)for(let x=360;x<540;x+=36)tile(x,y);
     for(let y=90;y<252;y+=36)for(let x=80;x<820;x+=36)tile(x,y);
+    // Joints irréguliers et carreaux tachés.
+    c.save();c.globalAlpha=.22;for(let y=108;y<465;y+=36)for(let x=92;x<810;x+=36){c.strokeStyle="#080b09";c.lineWidth=1;c.strokeRect(x+1,y+1,34,34);if((x+y)%5===0){c.fillStyle="#5b4938";c.fillRect(x+7,y+25,12,2);}if((x*3+y)%7===0){c.fillStyle="#070908";c.fillRect(x+25,y+8,4,3);}}c.restore();
 
     // Murs épais, angles et plinthes.
     c.fillStyle="#514238";
@@ -201,7 +208,7 @@ export class NightHall {
     }
 
     // Joueur, ombre et lampe torche.
-    c.fillStyle="rgba(0,0,0,.55)";c.beginPath();c.ellipse(p.x,p.y+12,13,6,0,0,Math.PI*2);c.fill();
+    c.fillStyle="rgba(0,0,0,.62)";c.beginPath();c.ellipse(p.x,p.y+5,12,5,0,0,Math.PI*2);c.fill();
     const bob=p.moving?Math.sin(t*18)*2:0;
     c.fillStyle="#17191a";c.fillRect(p.x-8,p.y-22+bob,16,24);
     c.fillStyle="#b6a17b";c.fillRect(p.x-6,p.y-32+bob,12,12);
