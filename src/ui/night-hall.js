@@ -21,6 +21,7 @@ export class NightHall {
     this.onRoom = onRoom || ((room) => this.onHint(room.name + " — cette chambre est verrouillée pour le moment."));
     this.onDesk = onDesk || (() => this.onHint("La réception est déserte."));
     this.player = { x: 450, y: 430, dir: "up", moving: false };
+    this.companions = [];
     this.keys = new Set();
     this.active = false;
     this.last = 0;
@@ -46,6 +47,8 @@ export class NightHall {
     });
     document.getElementById("hall-interact")?.addEventListener("click", () => this.interact());
   }
+
+  setCompanions(people = []) { this.companions = people; }
 
   setActive(active) {
     if (active && !this.active) {
@@ -210,6 +213,25 @@ export class NightHall {
       c.fillStyle="#a18b64";c.fillRect(x-10,y-4,20,4);
     }
 
+    this.companions.slice(0,2).forEach((pet,i)=>{
+      const x=i===0?420:480,y=210,bob=Math.sin(t*1.7+i)*1.2;
+      c.save();c.translate(x,y+bob);c.fillStyle="rgba(0,0,0,.55)";
+      c.beginPath();c.ellipse(0,8,19,6,0,0,Math.PI*2);c.fill();
+      if(pet.nightRole==="dog"){
+        c.fillStyle="#8b6545";c.fillRect(-12,-7,23,12);c.fillRect(7,-9,10,10);
+        c.fillStyle="#65442f";c.fillRect(9,-15,5,8);c.fillRect(17,-14,5,8);
+        c.fillStyle="#c6a17b";c.fillRect(12,-5,4,3);c.fillStyle="#171512";c.fillRect(14,-7,2,2);
+        c.fillStyle="#8b6545";c.fillRect(-16,-4,6,4);c.fillRect(-7,4,4,5);c.fillRect(5,4,4,5);
+      }else{
+        c.fillStyle="#aaa18a";c.fillRect(-10,-6,19,12);c.fillRect(5,-11,11,11);
+        c.beginPath();c.moveTo(6,-9);c.lineTo(7,-18);c.lineTo(13,-10);c.fill();
+        c.beginPath();c.moveTo(13,-10);c.lineTo(19,-17);c.lineTo(19,-7);c.fill();
+        c.fillStyle="#d7b9a2";c.fillRect(9,-10,3,3);c.fillRect(16,-9,2,3);
+        c.fillStyle="#171512";c.fillRect(11,-5,2,2);c.fillRect(17,-5,2,2);
+        c.fillStyle="#aaa18a";c.fillRect(-14,-4,6,4);c.fillRect(-7,4,4,5);c.fillRect(5,4,4,5);
+      }
+      c.fillStyle="#c6a36a";c.font="10px monospace";c.fillText("z",18,-16-i*3);c.restore();
+    });
     // Joueur, ombre et lampe torche.
     c.fillStyle="rgba(0,0,0,.62)";c.beginPath();c.ellipse(p.x,p.y+5,12,5,0,0,Math.PI*2);c.fill();
     const bob=p.moving?Math.sin(t*18)*2:0;
