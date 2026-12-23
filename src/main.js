@@ -142,8 +142,8 @@ $("restart").onclick = startGame;
 $("menu").onclick = () => { nightHall?.setActive(false); showScreen("title"); };
 nightHall = new NightHall($("hall-canvas"), {
   onDoor: openVisitor,
-  onWindow: () => { const r=game.observeWindow(); toast(r.message); },
-  onHint: toast,
+  onWindow: () => { const r=game.observeWindow(); nightHall?.showMessage(r.message); toast(r.message); },
+  onHint: message => { nightHall?.showMessage(message); toast(message); },
   onDesk: () => { if (game.state.phase === "night") { openVisitor(); return; } toast("L’accueil ouvre uniquement la nuit. Le jour, sélectionnez un résident dans le registre en bas pour l’interroger."); },
   onRoom: room => toast("La porte de " + room.name + " est fermée. Il faudra trouver la clé.")
 });
