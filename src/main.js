@@ -65,7 +65,7 @@ function drawRoom(dt){
 }
 function enterDoor(d){room=d.id;show('room');}
 function startGame(){game.start();$('people').textContent='0';$('food').textContent='6';show('reception');}
-window.show=show;window.startGame=startGame;window.decide=accept=>{game.decide(accept);$('people').textContent=game.s.people;$('food').textContent=game.s.food;$('log').textContent=game.s.history[0]?.message||'';};
+window.show=show;window.startGame=startGame;window.decide=accept=>{game.decide(accept);$('people').textContent=game.s.people;$('food').textContent=game.s.food;$('day').textContent=String(game.s.day).padStart(2,'0')+' / 10';$('clock').textContent='JOUR '+String(game.s.day).padStart(2,'0')+' — 08:00';$('log').textContent=game.s.history[0]?.message||'';const visitor=game.visitors[game.s.visitorIndex%game.visitors.length];$('visitor').textContent=visitor.text;$('decision').textContent='Vous devez décider si cette personne peut entrer.';};
 document.addEventListener('keydown',e=>{keys[e.key]=true;if(e.key.toLowerCase()==='e'&&screen==='corridor'){const d=nearestDoor();if(d)enterDoor(d);}if(e.key==='Escape'){if(screen==='room')show('corridor');else if(screen==='corridor')show('reception');}});
 document.addEventListener('keyup',e=>keys[e.key]=false);
 $('corridor-canvas').addEventListener('click',()=>{const d=nearestDoor();if(d)enterDoor(d);else if(document.pointerLockElement!==$('corridor-canvas'))$('corridor-canvas').requestPointerLock?.();});
