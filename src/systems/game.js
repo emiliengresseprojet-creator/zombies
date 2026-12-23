@@ -136,8 +136,36 @@ export class Game {
     const scripted = {1:["injured_woman","dog"],2:["alien_electrician"],3:["healer","zombie"],4:["butcher_helper","cat"],5:["assassin"],6:["scout","zombie_child"],7:["enchanter"],8:["fake_healer"],9:["night_butcher"],10:["wrestler","footballer"]};
     const byId = new Map(VISITOR_POOL.map(v=>[v.id,v]));
     for(const id of (scripted[this.state.day]||[])){const t=byId.get(id);if(t)this.state.visitorQueue.push(this.makePerson(t,Math.random()<t.humanChance));}
-    const extra=this.state.day===1?1:2;
-    for(let i=0;i<extra;i++){const t=pick(VISITOR_POOL);this.state.visitorQueue.push(this.makePerson(t,Math.random()<t.humanChance));}
+    // Visiteurs programmés + arrivées aléatoires sans doublons.
+    const scheduled = scripted[this.state.day] || [];
+    const used = new Set(scheduled);
+    const extra = this.state.day <= 2 ? 1 : 2;
+    const weightedPool = VISITOR_POOL.filter(t => {
+      if (used.has(t.id)) return false;
+      if (["assassin","enchanter","night_butcher"].includes(t.id) && this.state.day < 5) return false;
+      if (["dog","cat"].includes(t.id) && this.state.day < 2) return false;
+      return true;
+    });
+    const drawWeighted = pool => {
+      const weights = pool.map(t => {
+        if (["kind","healer","butcher_helper","baker","wrestler","footballer","scout","injured_woman"].includes(t.id)) return 3;
+        if (["food_thief","poisoner","fake_healer","alien_electrician","zombie","zombie_child"].includes(t.id)) return this.state.day < 4 ? 1 : 2;
+        return 1;
+      });
+      const total = weights.reduce((a,b)=>a+b,0);
+      let roll = Math.random()*total;
+      for(let i=0;i<pool.length;i++){roll-=weights[i];if(roll<=0)return pool[i];}
+      return pool[pool.length-1];
+    };
+    for(let i=0;i<extra && weightedPool.length;i++){
+      const t=drawWeighted(weightedPool);
+      this.state.visitorQueue.push(this.makePerson(t,Math.random()<t.humanChance));
+      used.add(t.id);
+      weightedPool.splice(weightedPool.indexOf(t),1);
+    }
+    const rooms = ["chambre-01","chambre-02","chambre-03","chambre-04","chambre-05","chambre-06"];
+    const shuffledRooms = rooms.slice().sort(()=>Math.random()-.5);
+    this.state.visitorQueue.forEach((visitor,i)=>{visitor.roomId=shuffledRooms[i%shuffledRooms.length];});
     this.state.nightIndex = 0;
     this.state.outsideReport = this.getOutsideReport();
     this.addLog("20:00 — Le soleil disparaît. Quelqu'un frappe à l'entrée.");
@@ -211,7 +239,7 @@ export class Game {
   }
 
   talkAtNight() {
-    if(this.state.phase!=="night")return {ok:false,message:"La réception n'est accessible que pendant la nuit."};
+    if(this.state.phase!=="day")return {ok:false,message:"La réception est fermée aux conversations la nuit : tout le monde dort."};
     const people=this.state.survivors.filter(p=>p.alive);
     if(!people.length)return {ok:false,message:"Personne ne répond depuis les chambres."};
     const person=pick(people);
