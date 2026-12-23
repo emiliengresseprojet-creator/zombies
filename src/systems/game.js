@@ -18,15 +18,13 @@ export class Game {
       accepted: 0, refused: 0, expelled: 0, disappearances: 0
     };
     this.roster = CHARACTER_ROSTER;
-    this.spawnStartingSurvivors();
+    this.state.survivors = [];
     this.unlockClues();
     return this.state;
   }
 
   spawnStartingSurvivors() {
-    const chosen = CHARACTER_ROSTER;
-    this.state.survivors = chosen.map((c, i) => this.makePerson(c, i === 0 ? true : false, true));
-    this.state.survivors.forEach((p,i) => { p.roomId = "chambre-0" + (i+1); });
+    this.state.survivors = [];
     this.state.survivors.forEach((p,i) => { p.roomId = "chambre-0" + (i+1); });
   }
 
