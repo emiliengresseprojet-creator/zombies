@@ -130,7 +130,6 @@ function render() {
 }
 $("start").onclick = startGame;
 $("sleep").onclick = () => { const r=game.sleep(); if(r.ok) toast("La nuit tombe. Trois coups peuvent retentir à la porte."); render(); };
-$("observe").onclick = () => { const r=game.observeWindow(); toast(r.message); render(); };
 $("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
 $("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
 $("finish-night").onclick = () => { const r=game.finishNight(); if(r.ok) toast("Le jour se lève."); render(); };
