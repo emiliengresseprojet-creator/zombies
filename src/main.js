@@ -72,6 +72,12 @@ function render() {
     $("clue-list").append(li);
   });
   $("people-list").innerHTML = "";
+  if (s.survivors.length === 0) {
+    const empty = document.createElement("p");
+    empty.className = "muted empty-register";
+    empty.textContent = s.phase === "day" ? "Aucun résident pour le moment. Les premiers visiteurs arriveront à la nuit tombée." : "Aucun résident dans le motel. Le registre est vide.";
+    $("people-list").append(empty);
+  }
   s.survivors.forEach(person => {
     const card = document.createElement("button");
     card.className = "person-card" + (selectedId === person.id ? " selected" : "");
@@ -134,7 +140,9 @@ function render() {
     $("accept-visitor").disabled = !v;
     $("refuse-visitor").disabled = !v;
     $("finish-night").disabled = !!v;
-    $("finish-night").textContent = v ? "RÉPONDEZ À LA PORTE POUR CONTINUER" : "ATTENDRE L'AUBE";
+    $("visitor-status").textContent = v ? (s.visitorQueue.length + (s.visitorQueue.length === 1 ? " VISITEUR RESTANT À ACCUEILLIR" : " VISITEURS RESTANTS À ACCUEILLIR")) : "PLUS PERSONNE À LA PORTE — LA NUIT EST CALME POUR LE MOMENT.";
+    $("finish-night").textContent = v ? "RÉPONDEZ À LA PORTE POUR CONTINUER" : "TERMINER LA NUIT — 06:00";
+    $("finish-night").disabled = !!v || s.gameOver;
   }
   if (s.gameOver) {
     $("ending").classList.remove("hidden");
@@ -151,10 +159,10 @@ function render() {
 }
 $("start").onclick = startGame;
 $("intro-continue").onclick = () => { $("intro-overlay").classList.add("hidden"); toast("08:00 — Le motel est vide. La première journée commence."); };
-$("sleep").onclick = () => { const r=game.sleep(); if(r.ok) toast("La nuit tombe. Trois coups peuvent retentir à la porte."); render(); };
-$("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
-$("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
-$("finish-night").onclick = () => { const r=game.finishNight(); if(r.ok) toast("Le jour se lève."); render(); };
+$("sleep").onclick = () => { const r=game.sleep(); if(r.ok) toast(r.visitorCount ? "20:00 — La nuit tombe. " + r.visitorCount + (r.visitorCount === 1 ? " visiteur attend à la porte." : " visiteurs attendent à la porte.") : "20:00 — La nuit tombe. Aucun visiteur ne se présente."); else toast(r.message); render(); };
+$("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visitor-panel").classList.add("hidden"); toast(r.ok ? r.message + (r.remaining ? " D'autres coups retentissent bientôt." : " Il n'y a plus personne à la porte.") : r.message); render(); };
+$("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.ok ? r.message + (r.remaining ? " D'autres coups retentissent bientôt." : " Il n'y a plus personne à la porte.") : r.message); render(); };
+$("finish-night").onclick = () => { const r=game.finishNight(); toast(r.ok ? (game.state.gameOver ? "06:00 — " + (r.message || "La partie est terminée.") : "06:00 — Le jour se lève. Une nouvelle journée commence.") : r.message); render(); };
 $("restart").onclick = startGame;
 $("menu").onclick = () => { nightHall?.setActive(false); showScreen("title"); };
 nightHall = new NightHall($("hall-canvas"), {
