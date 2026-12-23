@@ -185,10 +185,21 @@ export class Game {
 
   getOutsideReport() {
     const explorer = this.state.survivors.some(p => p.alive && (p.templateId === "explorer" || p.templateId === "explorer_alt"));
-    const reports = explorer
-      ? ["L'Explorateur distingue deux silhouettes près du parking. L'une semble boiter.", "Une lumière bouge derrière les arbres. Quelqu'un observe le motel.", "Des traces fraîches conduisent vers la route, mais aucune ne revient."]
-      : ["La pluie masque presque tout. Une silhouette traverse le parking.", "Un bruit métallique vient de la station-service.", "La route est vide. Vous entendez pourtant frapper au loin."];
-    return pick(reports);
+    const chapters = {
+      1: ["Une silhouette longe le fossé. Elle s'arrête sous le panneau MOTEL 09, puis disparaît quand le néon clignote.", "Au bord de la route, une voiture tourne au ralenti. Ses phares s'éteignent sans que le moteur s'arrête."],
+      2: ["Quelqu'un a écrit « NE RÉPONDEZ PAS AU SIGNAL » sur la vitre embuée de l'ancienne station-service.", "Une radio portative abandonnée diffuse votre propre voix, avec quelques secondes d'avance."],
+      3: ["Trois lumières rouges apparaissent au-dessus des arbres. Elles s'éteignent l'une après l'autre, comme si elles comptaient les chambres.", "Le téléphone extérieur sonne. Quand vous décrochez, une voix murmure le numéro de votre chambre."],
+      4: ["Des empreintes encerclent le motel. Elles commencent et se terminent devant la porte d'entrée.", "Une forme frappe doucement à la fenêtre de la chambre 06. De l'autre côté, le parking est vide."],
+      5: ["La route est barrée par des véhicules militaires. Sur l'un d'eux, le sigle du secteur 09 a été gratté.", "Une voix dans les haut-parleurs de la station répète : « Le transfert a déjà eu lieu. »"],
+      6: ["Une lumière blanche balaie les chambres depuis le ciel. Pendant un instant, toutes les ombres pointent vers le haut.", "Une silhouette immobile se tient au milieu de la route. Elle porte votre veste."],
+      7: ["Le panneau du motel affiche maintenant 10 chambres, alors qu'il n'y en a que six.", "Des coups résonnent sous le plancher. Ils suivent le rythme de votre cœur."],
+      8: ["La pluie s'arrête net. Au loin, des dizaines de personnes se tiennent face au motel sans bouger.", "Le néon clignote neuf fois. À chaque éclair, une silhouette se rapproche."],
+      9: ["La radio capte un message de secours : « Ne récupérez personne au motel 09. Le personnel a été évacué en 1987. »", "Derrière la vitre, votre reflet reste immobile alors que vous reculez."],
+      10: ["À l'horizon, les gyrophares approchent. Mais les sirènes jouent la même mélodie que le signal extraterrestre.", "Le jour se lève sur une route déserte. Sur le registre, une nouvelle signature apparaît : la vôtre."]
+    };
+    const chapter = chapters[this.state.day] || chapters[10];
+    const report = pick(chapter);
+    return explorer ? report + " L'Explorateur confirme qu'aucune trace ne mène vers un abri." : report;
   }
 
   observeWindow() {
