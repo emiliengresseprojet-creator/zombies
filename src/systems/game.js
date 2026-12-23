@@ -1,37 +1,203 @@
+import { CHARACTER_ROSTER, VISITOR_POOL, CLUES } from "../data/characters.js";
+
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const clamp = (n, min, max) => Math.max(min, Math.min(max, n));
+
 export class Game {
-  constructor() {
-    this.s = {
-      people: 0,
-      food: 6,
-      day: 1,
-      history: [],
-      visitorIndex: 0
-    };
-    this.visitors = [
-      { name: "L'homme au manteau", text: "Un homme en manteau trempé demande une chambre. Il garde une main dans sa poche.", accepted: "L'homme entre. Il semble épuisé, mais reste silencieux.", refused: "L'homme repart sous la pluie. Vous ignorez s'il était dangereux." },
-      { name: "La femme blessée", text: "Une femme blessée frappe à la porte. Elle dit avoir perdu son frère sur la route.", accepted: "Vous lui donnez une chambre et utilisez une ration.", refused: "La femme disparaît dans la nuit. Son sort est incertain." },
-      { name: "Le routier", text: "Un routier affirme avoir de l'essence et propose un échange contre un abri.", accepted: "Le routier entre. Il promet de vous aider demain.", refused: "Le routier repart avec son camion." }
-    ];
-  }
+  constructor() { this.start(); }
 
   start() {
-    this.s.people = 0;
-    this.s.food = 6;
-    this.s.day = 1;
-    this.s.visitorIndex = 0;
-    this.s.history = [{ message: "SYSTÈME INITIALISÉ — PREMIER VISITEUR EN ATTENTE." }];
+    this.state = {
+      phase: "day", day: 1, energy: 3, maxEnergy: 3,
+      food: 8, medicine: 3, power: 5, trust: 0,
+      survivors: [], visitorsTonight: [], visitorQueue: [],
+      log: ["08:00 — Le générateur tousse. Une nouvelle journée commence."],
+      clueIds: [], inspected: {}, nightIndex: 0,
+      outsideReport: "La route est silencieuse. La pluie couvre les bruits lointains.",
+      gameOver: false, outcome: null, electricianBonusUsed: false
+    };
+    this.roster = CHARACTER_ROSTER;
+    this.spawnStartingSurvivors();
+    return this.state;
   }
 
-  decide(accept) {
-    const visitor = this.visitors[this.s.visitorIndex % this.visitors.length];
-    if (accept) {
-      this.s.people += 1;
-      this.s.food = Math.max(0, this.s.food - 1);
-    }
-    const message = accept ? visitor.accepted : visitor.refused;
-    this.s.history.unshift({ message });
-    this.s.visitorIndex += 1;
-    if (this.s.visitorIndex % 3 === 0) this.s.day = Math.min(10, this.s.day + 1);
-    return { accepted: accept, message };
+  spawnStartingSurvivors() {
+    const chosen = [CHARACTER_ROSTER[0], CHARACTER_ROSTER[2]];
+    this.state.survivors = chosen.map((c, i) => this.makePerson(c, i === 0 ? true : false, true));
   }
+
+  makePerson(template, human, isRole = false) {
+    const suspicious = {};
+    for (const clue of CLUES) {
+      const chance = human ? 0.18 : 0.66;
+      suspicious[clue.id] = Math.random() < chance;
+    }
+    return {
+      id: template.id + "-" + Math.random().toString(36).slice(2, 8),
+      templateId: template.id, name: template.name, role: template.role || "Visiteur",
+      portrait: template.portrait || "", bio: template.bio || template.story,
+      skill: template.skill || "", human, isRole,
+      suspicious, checked: [], alive: true, trust: 0
+    };
+  }
+
+  addLog(message) {
+    this.state.log.unshift(message);
+    this.state.log = this.state.log.slice(0, 14);
+  }
+
+  unlockClues() {
+    for (const clue of CLUES) {
+      if (clue.unlockDay <= this.state.day && !this.state.clueIds.includes(clue.id)) {
+        this.state.clueIds.push(clue.id);
+        this.addLog("RADIO — Nouvel indice disponible : " + clue.label + ".");
+      }
+    }
+  }
+
+  dayActions() {
+    return this.state.phase === "day" && !this.state.gameOver;
+  }
+
+  getClues() { return CLUES.filter(c => this.state.clueIds.includes(c.id)); }
+
+  costForInspection() {
+    const electricianAlive = this.state.survivors.some(p => p.alive && p.templateId === "electrician");
+    if (electricianAlive && !this.state.electricianBonusUsed) {
+      this.state.electricianBonusUsed = true;
+      return 0;
+    }
+    return 1;
+  }
+
+  inspect(personId, clueId) {
+    if (!this.dayActions()) return { ok:false, message:"Les inspections sont possibles uniquement le jour." };
+    const person = this.state.survivors.find(p => p.id === personId && p.alive);
+    const clue = this.getClues().find(c => c.id === clueId);
+    if (!person || !clue) return { ok:false, message:"Inspection impossible." };
+    if (person.checked.includes(clueId)) return { ok:false, message:"Cet indice a déjà été examiné aujourd'hui." };
+    const cost = this.costForInspection();
+    if (this.state.energy < cost) return { ok:false, message:"Plus assez d'énergie. Il faut se reposer jusqu'à la nuit." };
+    this.state.energy -= cost;
+    person.checked.push(clueId);
+    const suspicious = person.suspicious[clueId];
+    const message = suspicious
+      ? person.name + " présente un signe inquiétant : " + clue.label.toLowerCase() + ". Ce n'est pas une preuve."
+      : person.name + " ne présente rien d'anormal lors de l'examen : " + clue.label.toLowerCase() + ".";
+    this.addLog(message);
+    return { ok:true, suspicious, message, cost };
+  }
+
+  talk(personId) {
+    if (!this.dayActions() || this.state.energy < 1) return { ok:false, message:"Vous n'avez plus assez d'énergie." };
+    const person = this.state.survivors.find(p => p.id === personId && p.alive);
+    if (!person) return { ok:false, message:"Personne à interroger." };
+    this.state.energy--;
+    const lines = person.human
+      ? ["Il raconte comment il a fui la route nationale.", "Il évite votre regard, puis finit par parler de sa famille.", "Son histoire semble cohérente, mais vous manquez de preuves."]
+      : ["Il change un détail de son histoire.", "Il vous demande plusieurs fois combien de personnes dorment ici.", "Il parle de la nuit comme s'il l'attendait avec impatience."];
+    const message = pick(lines);
+    this.addLog(person.name + " : « " + message + " »");
+    return { ok:true, message };
+  }
+
+  removePerson(personId, quarantine = false) {
+    if (!this.dayActions()) return { ok:false, message:"Cette décision doit être prise le jour." };
+    const index = this.state.survivors.findIndex(p => p.id === personId && p.alive);
+    if (index < 0) return { ok:false, message:"Personne introuvable." };
+    const person = this.state.survivors[index];
+    this.state.survivors.splice(index, 1);
+    const message = quarantine
+      ? person.name + " est enfermé dans une chambre condamnée. Vous perdez une ration."
+      : person.name + " est expulsé du motel. Impossible de revenir en arrière.";
+    if (quarantine) this.state.food = Math.max(0, this.state.food - 1);
+    this.addLog(message);
+    return { ok:true, message };
+  }
+
+  sleep() {
+    if (!this.dayActions()) return { ok:false, message:"La nuit est déjà tombée." };
+    this.state.phase = "night";
+    this.state.energy = 0;
+    this.state.visitorQueue = [];
+    const count = this.state.day === 1 ? 2 : 3;
+    for (let i = 0; i < count; i++) {
+      const t = pick(VISITOR_POOL);
+      this.state.visitorQueue.push(this.makePerson(t, Math.random() < t.humanChance));
+    }
+    this.state.nightIndex = 0;
+    this.state.outsideReport = this.getOutsideReport();
+    this.addLog("20:00 — Le soleil disparaît. Quelqu'un frappe à l'entrée.");
+    return { ok:true };
+  }
+
+  getOutsideReport() {
+    const explorer = this.state.survivors.some(p => p.alive && (p.templateId === "explorer" || p.templateId === "explorer_alt"));
+    const reports = explorer
+      ? ["L'Explorateur distingue deux silhouettes près du parking. L'une semble boiter.", "Une lumière bouge derrière les arbres. Quelqu'un observe le motel.", "Des traces fraîches conduisent vers la route, mais aucune ne revient."]
+      : ["La pluie masque presque tout. Une silhouette traverse le parking.", "Un bruit métallique vient de la station-service.", "La route est vide. Vous entendez pourtant frapper au loin."];
+    return pick(reports);
+  }
+
+  observeWindow() {
+    if (this.state.phase !== "night") return { ok:false, message:"Les fenêtres ne sont observables que la nuit." };
+    const message = this.state.outsideReport;
+    this.addLog("FENÊTRE — " + message);
+    return { ok:true, message };
+  }
+
+  answerVisitor(accept) {
+    if (this.state.phase !== "night" || this.state.gameOver) return { ok:false, message:"Aucun visiteur n'attend." };
+    const visitor = this.state.visitorQueue.shift();
+    if (!visitor) return { ok:false, message:"La porte est silencieuse." };
+    let message;
+    if (accept) {
+      this.state.survivors.push(visitor);
+      this.state.food = Math.max(0, this.state.food - 1);
+      this.state.visitorsTonight.push(visitor);
+      message = visitor.name + " entre. Vous ne savez toujours pas s'il est humain.";
+    } else {
+      message = visitor.name + " repart dans la nuit. Vous ne saurez jamais qui il était.";
+    }
+    this.state.nightIndex++;
+    this.addLog(message);
+    return { ok:true, message, remaining:this.state.visitorQueue.length };
+  }
+
+  finishNight() {
+    if (this.state.phase !== "night" || this.state.visitorQueue.length) return { ok:false, message:"Répondez d'abord à toutes les personnes qui frappent." };
+    const infiltrators = this.state.survivors.filter(p => p.alive && !p.human);
+    if (infiltrators.length >= 2) {
+      const victims = this.state.survivors.filter(p => p.alive && p.human);
+      if (victims.length) {
+        const victim = pick(victims);
+        this.state.survivors = this.state.survivors.filter(p => p.id !== victim.id);
+        this.addLog("ALERTE — " + victim.name + " a disparu pendant la nuit. Des traces de lutte restent dans sa chambre.");
+      }
+    }
+    const butcherAlive = this.state.survivors.some(p => p.alive && p.templateId === "butcher");
+    this.state.food = clamp(this.state.food - Math.max(1, Math.ceil(this.state.survivors.length / 3)) + (butcherAlive ? 1 : 0), 0, 30);
+    this.state.power = clamp(this.state.power - 1, 0, 10);
+    if (this.state.food <= 0) {
+      this.addLog("Les réserves sont vides. La faim affaiblit tout le monde.");
+      this.state.energy = Math.max(1, this.state.energy - 1);
+    }
+    this.state.day++;
+    this.state.phase = "day";
+    this.state.energy = this.state.maxEnergy;
+    this.state.electricianBonusUsed = false;
+    this.state.survivors.forEach(p => { p.checked = []; });
+    this.state.visitorsTonight = [];
+    if (this.state.day > 10) {
+      this.state.gameOver = true;
+      this.state.outcome = "win";
+      this.addLog("10e nuit terminée. Les secours arrivent à l'aube. FIN DE LA SURVIE.");
+    } else {
+      this.unlockClues();
+      this.addLog("06:00 — Aube. Jour " + this.state.day + ". Il reste " + this.state.survivors.length + " personnes au motel.");
+    }
+    return { ok:true };
+  }
+
+  getCurrentVisitor() { return this.state.visitorQueue[0] || null; }
 }
