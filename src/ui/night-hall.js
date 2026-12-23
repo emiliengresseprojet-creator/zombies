@@ -26,6 +26,8 @@ export class NightHall {
     this.keys = new Set();
     this.active = false;
     this.last = 0;
+    this.message = "";
+    this.messageUntil = 0;
     this.bind();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -50,6 +52,10 @@ export class NightHall {
   }
 
   setCompanions(people = []) { this.companions = people; }
+  showMessage(message, duration = 5200) {
+    this.message = String(message || "");
+    this.messageUntil = performance.now() + duration;
+  }
   setNight(value) { this.isNight = value; }
 
   setActive(active) {
@@ -63,11 +69,16 @@ export class NightHall {
 
   // Le joueur ne peut marcher que dans l'union des deux branches du T.
   isWalkable(x,y) {
-    // Hitbox au niveau des pieds : le sprite ne traverse plus les angles.
+    // Hitbox au niveau des pieds : couloir en T + collision du comptoir et du sas.
     const r = 8;
     const vertical = x-r >= 374 && x+r <= 526 && y-13 >= 88 && y+5 <= 472;
     const horizontal = x-r >= 92 && x+r <= 808 && y-13 >= 108 && y+5 <= 242;
-    return vertical || horizontal;
+    if (!(vertical || horizontal)) return false;
+    // Le comptoir forme une vraie barrière : on ne peut ni le traverser ni passer au travers des retours de mur.
+    const insideCounter = x+r > 385 && x-r < 515 && y+5 > 146 && y-13 < 186;
+    const leftReturn = x+r > 374 && x-r < 390 && y+5 > 101 && y-13 < 147;
+    const rightReturn = x+r > 510 && x-r < 526 && y+5 > 101 && y-13 < 147;
+    return !insideCounter && !leftReturn && !rightReturn;
   }
 
   move(dx,dy,amount) {
@@ -92,7 +103,7 @@ export class NightHall {
     if (closest) return { type:"room", room:closest };
     if (Math.hypot(p.x-450,p.y-104) < 43 && p.dir === "up") return { type:"exit" };
     if ((Math.hypot(p.x-116,p.y-158) < 38 && p.dir === "left") || (Math.hypot(p.x-784,p.y-158) < 38 && p.dir === "right")) return { type:"window" };
-    if (this.isNight && Math.hypot(p.x-450,p.y-164) < 46 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
+    if (this.isNight && Math.hypot(p.x-450,p.y-197) < 42 && p.dir === "up") return { type:"desk" };
     return null;
   }
 
@@ -285,6 +296,17 @@ export class NightHall {
         near.type==="window"?"[ E ]  REGARDER DEHORS":"[ E ]  ACCUEILLIR À L’ENTRÉE";
       c.fillStyle="rgba(8,10,9,.92)";c.fillRect(245,450,410,30);
       c.fillStyle="#e0cda6";c.font="12px monospace";c.textAlign="center";c.fillText(label,450,470);
+    }
+    // Sous-titres narratifs directement dans la scène, en plus du journal en bas de page.
+    if(this.message && performance.now() < this.messageUntil){
+      c.fillStyle="rgba(5,8,7,.94)";c.fillRect(82,365,736,66);
+      c.strokeStyle="rgba(190,154,99,.75)";c.lineWidth=1;c.strokeRect(82,365,736,66);
+      c.fillStyle="#c6a36a";c.font="10px monospace";c.textAlign="left";c.fillText("OBSERVATION // MOTEL 09",98,382);
+      c.fillStyle="#e4dcc7";c.font="12px monospace";
+      const words=this.message.split(" ");let line="",lines=[];
+      for(const word of words){const test=line?line+" "+word:word;if(c.measureText(test).width>690){lines.push(line);line=word;}else line=test;}
+      if(line)lines.push(line);
+      lines.slice(0,2).forEach((value,i)=>c.fillText(value,98,402+i*16));
     }
   }
 }
