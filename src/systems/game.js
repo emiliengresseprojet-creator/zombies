@@ -26,6 +26,7 @@ export class Game {
   spawnStartingSurvivors() {
     const chosen = CHARACTER_ROSTER;
     this.state.survivors = chosen.map((c, i) => this.makePerson(c, i === 0 ? true : false, true));
+    this.state.survivors.forEach((p,i) => { p.roomId = "chambre-0" + (i+1); });
   }
 
   makePerson(template, human, isRole = false) {
@@ -131,11 +132,11 @@ export class Game {
     this.state.phase = "night";
     this.state.energy = 0;
     this.state.visitorQueue = [];
-    const count = this.state.day === 1 ? 2 : 3;
-    for (let i = 0; i < count; i++) {
-      const t = pick(VISITOR_POOL);
-      this.state.visitorQueue.push(this.makePerson(t, Math.random() < t.humanChance));
-    }
+    const scripted = {1:["injured_woman","dog"],2:["alien_electrician"],3:["healer","zombie"],4:["butcher_helper","cat"],5:["assassin"],6:["scout","zombie_child"],7:["enchanter"],8:["fake_healer"],9:["night_butcher"],10:["wrestler","footballer"]};
+    const byId = new Map(VISITOR_POOL.map(v=>[v.id,v]));
+    for(const id of (scripted[this.state.day]||[])){const t=byId.get(id);if(t)this.state.visitorQueue.push(this.makePerson(t,Math.random()<t.humanChance));}
+    const extra=this.state.day===1?1:2;
+    for(let i=0;i<extra;i++){const t=pick(VISITOR_POOL);this.state.visitorQueue.push(this.makePerson(t,Math.random()<t.humanChance));}
     this.state.nightIndex = 0;
     this.state.outsideReport = this.getOutsideReport();
     this.addLog("20:00 — Le soleil disparaît. Quelqu'un frappe à l'entrée.");
@@ -163,6 +164,7 @@ export class Game {
     if (!visitor) return { ok:false, message:"La porte est silencieuse." };
     let message;
     if (accept) {
+      visitor.roomId = visitor.roomId || ("chambre-0"+(1+Math.floor(Math.random()*6)));
       this.state.survivors.push(visitor);
       this.state.accepted++;
       this.state.food = Math.max(0, this.state.food - 1);
@@ -178,45 +180,33 @@ export class Game {
   }
 
   finishNight() {
-    if (this.state.phase !== "night" || this.state.visitorQueue.length) return { ok:false, message:"Répondez d'abord à toutes les personnes qui frappent." };
-    const infiltrators = this.state.survivors.filter(p => p.alive && !p.human);
-    if (infiltrators.length >= 2) {
-      const victims = this.state.survivors.filter(p => p.alive && p.human);
-      if (victims.length) {
-        const victim = pick(victims);
-        this.state.survivors = this.state.survivors.filter(p => p.id !== victim.id);
-        this.state.disappearances++;
-        this.addLog("ALERTE — " + victim.name + " a disparu pendant la nuit. Des traces de lutte restent dans sa chambre.");
-      }
-    }
-    const butcherAlive = this.state.survivors.some(p => p.alive && p.templateId === "butcher");
-    this.state.food = clamp(this.state.food - Math.max(1, Math.ceil(this.state.survivors.length / 3)) + (butcherAlive ? 1 : 0), 0, 30);
-    this.state.power = clamp(this.state.power - 1, 0, 10);
-    if (this.state.food <= 0) {
-      this.addLog("Les réserves sont vides. La faim affaiblit tout le monde.");
-      this.state.energy = Math.max(1, this.state.energy - 1);
-    }
+    if(this.state.phase!=="night"||this.state.visitorQueue.length)return {ok:false,message:"Répondez d'abord à toutes les personnes qui frappent."};
+    const alive=this.state.survivors.filter(p=>p.alive), roles=k=>alive.filter(p=>p.nightRole===k);
+    if(roles("saboteur").length){this.state.power=Math.max(0,this.state.power-2);this.state.outsideReport="La radio ne capte plus qu'un sifflement aigu. Le câble d'antenne a été sectionné.";this.addLog("SABOTAGE — L'Électricien a coupé les communications avec le signal extraterrestre.");}
+    if(roles("killer").length){const vs=alive.filter(p=>p.nightRole!=="killer");if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("MEURTRE — "+v.name+" a été tué pendant la nuit. La porte de "+v.roomId+" est restée ouverte.");}}
+    if(roles("assassin").length){this.state.gameOver=true;this.state.outcome="lost";this.state.playerAlive=false;this.addLog("FIN BRUTALE — L'Assassin vous a atteint avant le déclenchement de l'alarme.");return {ok:true};}
+    if(roles("enchanter").length){const v=this.state.survivors.find(p=>p.human&&p.nightRole!=="enchanter");if(v){this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("TRAGÉDIE — "+v.name+" a succombé à l'emprise de l'Enchanteur. Le rapport reste vague.");}}
+    if(roles("thief").length){this.state.food=Math.max(0,this.state.food-3);this.addLog("VOL — Des réserves ont disparu de la cuisine.");}
+    if(roles("spoiled_food").length){this.state.food=Math.max(0,this.state.food-2);this.state.survivors.forEach(p=>p.sick=true);this.addLog("INTOXICATION — Les provisions étaient avariées. Plusieurs personnes sont malades.");}
+    if(roles("fake_healer").length){this.state.medicine=Math.max(0,this.state.medicine-1);this.addLog("FAUSSE AIDE — La prétendue soigneuse a gaspillé des médicaments.");}
+    if(roles("healer").length){const h=roles("healer")[0],v=this.state.survivors.find(p=>p.sick);if(v&&h.healedUses>0){v.sick=false;h.healedUses--;this.addLog("SOINS — "+h.name+" a stabilisé "+v.name+". Il lui reste "+h.healedUses+" soin(s).");}}
+    if(roles("food_helper").length){this.state.food+=4;this.addLog("RAVITAILLEMENT — Le Boucher a préparé des repas pour deux jours.");}
+    if(roles("scavenger").length){this.state.food+=3;this.state.medicine+=1;this.state.power+=1;this.addLog("RÉCOLTE — L'Explorateur rapporte nourriture, soins et piles.");}
+    if(roles("baker").length){this.state.food+=2;this.addLog("FOUR — Le Boulanger a préparé du pain pour le lendemain.");}
+    if(roles("guard").length)this.addLog("GARDE — Le Catcheur a monté la garde. Aucun rôdeur n'a franchi le couloir.");
+    if(roles("zombie").length){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("ATTAQUE — Un zombie a pénétré dans "+v.roomId+". "+v.name+" n'a pas survécu.");}}
+    const infiltrators=this.state.survivors.filter(p=>p.alive&&!p.human);
+    if(infiltrators.length>=2){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("DISPARITION — "+v.name+" manque à l'appel. Des traces mènent à sa chambre.");}}
+    const butcher=this.state.survivors.some(p=>p.templateId==="butcher");
+    this.state.food=clamp(this.state.food-Math.max(1,Math.ceil(this.state.survivors.length/3))+(butcher?1:0),0,99);
+    this.state.power=clamp(this.state.power-1,0,20);
+    if(this.state.food<=0)this.addLog("FAIM — Les réserves sont vides.");
     this.state.day++;
-    if (this.state.survivors.length === 0) {
-      this.state.gameOver = true;
-      this.state.outcome = "lost";
-      this.addLog("06:00 — Plus personne ne répond à l'appel. Le motel est tombé.");
-      return { ok:true };
-    }
-    this.state.phase = "day";
-    this.state.energy = this.state.maxEnergy;
-    this.state.electricianBonusUsed = false;
-    this.state.survivors.forEach(p => { p.checked = []; });
-    this.state.visitorsTonight = [];
-    if (this.state.day > 10) {
-      this.state.gameOver = true;
-      this.state.outcome = "win";
-      this.addLog("10e nuit terminée. Au loin, les sirènes des secours percent enfin le silence.");
-    } else {
-      this.unlockClues();
-      this.addLog("06:00 — Aube. Jour " + this.state.day + ". Il reste " + this.state.survivors.length + " personnes au motel.");
-    }
-    return { ok:true };
+    if(this.state.survivors.length===0){this.state.gameOver=true;this.state.outcome="lost";this.addLog("06:00 — Plus personne ne répond à l'appel.");return {ok:true};}
+    this.state.phase="day";this.state.energy=this.state.maxEnergy;this.state.electricianBonusUsed=false;this.state.survivors.forEach(p=>p.checked=[]);this.state.visitorsTonight=[];
+    if(this.state.day>10){this.state.gameOver=true;this.state.outcome="win";this.addLog("10e nuit terminée. Les secours approchent.");}
+    else{this.unlockClues();this.addLog("06:00 — Aube. Jour "+this.state.day+". Il reste "+this.state.survivors.length+" personne(s) au motel.");}
+    return {ok:true};
   }
 
   getCurrentVisitor() { return this.state.visitorQueue[0] || null; }
