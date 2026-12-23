@@ -93,10 +93,19 @@ export class NightHall {
     const p = this.player;
     if (Math.abs(dx) > Math.abs(dy)) p.dir = dx < 0 ? "left" : "right";
     else if (dy) p.dir = dy < 0 ? "up" : "down";
-    const nx = p.x + dx * amount, ny = p.y + dy * amount;
-    // Séparation des axes : permet de longer précisément les murs.
-    if (this.isWalkable(nx,p.y)) p.x = nx;
-    if (this.isWalkable(p.x,ny)) p.y = ny;
+
+    // Déplacement balayé : les commandes tactiles font des bonds de 18 px.
+    // On découpe chaque mouvement en petits pas pour qu'aucun ne puisse traverser un mur.
+    const distance = Math.max(Math.abs(dx * amount), Math.abs(dy * amount));
+    const steps = Math.max(1, Math.ceil(distance / 2));
+    const stepX = dx * amount / steps;
+    const stepY = dy * amount / steps;
+    for (let i=0; i<steps; i++) {
+      const nextX = p.x + stepX;
+      if (this.isWalkable(nextX,p.y)) p.x = nextX;
+      const nextY = p.y + stepY;
+      if (this.isWalkable(p.x,nextY)) p.y = nextY;
+    }
   }
 
   nearby() {
