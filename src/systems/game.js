@@ -97,9 +97,14 @@ export class Game {
     const person = this.state.survivors.find(p => p.id === personId && p.alive);
     if (!person) return { ok:false, message:"Personne à interroger." };
     this.state.energy--;
-    const lines = person.human
-      ? ["Il raconte comment il a fui la route nationale.", "Il évite votre regard, puis finit par parler de sa famille.", "Son histoire semble cohérente, mais vous manquez de preuves."]
-      : ["Il change un détail de son histoire.", "Il vous demande plusieurs fois combien de personnes dorment ici.", "Il parle de la nuit comme s'il l'attendait avec impatience."];
+    const interviews = {
+      butcher: ["Il décrit la chambre froide de son ancienne boutique, puis se reprend : le courant y était coupé depuis deux jours.", "Il se souvient du nom de son fournisseur, mais pas de la rue où se trouvait sa boucherie.", "Il demande si les réserves sont comptées au poids ou à la pièce."],
+      explorer: ["Il dessine de mémoire un détour derrière la station météo. Le sentier n’apparaît sur aucune carte récente.", "Il affirme avoir entendu trois coups sous un pont, espacés comme un signal.", "Il parle d’un vieux panneau de randonnée déplacé de l’autre côté de la route."],
+      electrician: ["Il explique que le générateur ne devrait pas tenir avec cette pression. Pourtant, quelqu’un l’a réglé avant son arrivée.", "Il reconnaît le bourdonnement d’un relais qui n’existe plus dans ce modèle de tableau.", "Il note une baisse de tension à 02:17. Personne n’était censé toucher au circuit."],
+      explorer_alt: ["Il a trouvé une empreinte de chaussure au milieu du toit du local technique. La pluie n’a pas effacé le talon.", "Il décrit un passage dans le grillage assez étroit pour un enfant, mais les fils sont pliés vers l’extérieur.", "Il a compté des pas autour du motel : le dernier jeu repart avec une semelle différente."]
+    };
+    const common = person.human ? ["Il répond sans détour, mais garde un détail pour lui.", "Il se souvient d’un bruit précis plutôt que des visages."] : ["Il donne une heure impossible à vérifier.", "Il revient sans cesse sur les habitudes des autres résidents."];
+    const lines = interviews[person.templateId] || common;
     const message = pick(lines);
     person.lastDialogue = message;
     this.addLog(person.name + " : « " + message + " »");
