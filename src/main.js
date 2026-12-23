@@ -18,6 +18,11 @@ function toast(message) {
   toastTimer = setTimeout(() => $("toast").classList.remove("visible"), 3200);
 }
 function openVisitor() {
+  if (game.state.phase !== "night") {
+    toast("La porte est verrouillée pendant la journée. Les visiteurs ne frappent qu'à la nuit tombée.");
+    nightHall?.showMessage("La porte d'entrée est verrouillée. Attendez la nuit pour accueillir les visiteurs.");
+    return;
+  }
   const visitor = game.getCurrentVisitor();
   if (!visitor) { toast("La porte est silencieuse. Vous pouvez attendre l'aube."); return; }
   $("visitor-panel").classList.remove("hidden");
@@ -141,7 +146,15 @@ $("finish-night").onclick = () => { const r=game.finishNight(); if(r.ok) toast("
 $("restart").onclick = startGame;
 $("menu").onclick = () => { nightHall?.setActive(false); showScreen("title"); };
 nightHall = new NightHall($("hall-canvas"), {
-  onDoor: openVisitor,
+  onDoor: () => {
+    if (game.state.phase !== "night") {
+      const message = "La porte reste verrouillée pendant la journée. Les visiteurs ne frappent qu'à la nuit tombée.";
+      nightHall?.showMessage(message);
+      toast(message);
+      return;
+    }
+    openVisitor();
+  },
   onWindow: () => { const r=game.observeWindow(); nightHall?.showMessage(r.message); toast(r.message); },
   onHint: message => { nightHall?.showMessage(message); toast(message); },
   onDesk: () => { if (game.state.phase === "night") { openVisitor(); return; } toast("L’accueil ouvre uniquement la nuit. Le jour, sélectionnez un résident dans le registre en bas pour l’interroger."); },
