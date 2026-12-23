@@ -36,11 +36,12 @@ export class NightHall {
   }
 
   setActive(active) {
-    this.active = active;
-    if (active) {
+    if (active && !this.active) {
       this.player = { x: 450, y: 390, dir: "up", moving: false };
       this.canvas.focus?.();
-    } else this.keys.clear();
+    }
+    this.active = active;
+    if (!active) this.keys.clear();
   }
 
   step(dx,dy) {
