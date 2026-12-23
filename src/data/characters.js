@@ -42,12 +42,25 @@ export const CHARACTER_ROSTER = [
 ];
 
 export const VISITOR_POOL = [
-  { id:"traveler", name:"Le Voyageur", story:"Il dit avoir marché depuis la station-service. Il cherche seulement un endroit sec.", humanChance:.55 },
-  { id:"nurse", name:"L'Infirmière", story:"Elle affirme avoir soigné des blessés dans un refuge qui n'existe plus.", humanChance:.62 },
-  { id:"driver", name:"Le Routier", story:"Il propose des pièces détachées contre une chambre pour la nuit.", humanChance:.48 },
-  { id:"woman", name:"La Femme au sac", story:"Elle ne répond pas tout de suite. Elle serre son sac contre elle.", humanChance:.52 },
-  { id:"student", name:"L'Étudiant", story:"Il cherche son frère et prétend connaître un passage vers la ville.", humanChance:.58 },
-  { id:"stranger", name:"L'Homme pâle", story:"Il demande si vous êtes seul. Il sourit sans quitter la porte des yeux.", humanChance:.28 }
+{id:"alien_electrician",name:"Le Technicien",role:"Électricien",kind:"saboteur",humanChance:.15,room:"chambre-02",story:"Il propose de réparer l'antenne. Son boîtier radio émet une suite de chiffres inconnus."},
+{id:"night_butcher",name:"Le Boucher de nuit",role:"Boucher",kind:"killer",humanChance:.12,room:"chambre-04",story:"Il propose de préparer à manger. Son tablier est étrangement propre malgré la pluie."},
+{id:"assassin",name:"L'Homme au manteau",role:"Assassin",kind:"assassin",humanChance:.03,room:"chambre-06",story:"Il connaît votre nom et exige que vous ouvriez immédiatement."},
+{id:"enchanter",name:"L'Enchanteur",role:"Enchanteur",kind:"enchanter",humanChance:.08,room:"chambre-05",story:"Sa voix calme vous pousse à abandonner. Il répète que tout serait plus simple si vous cessiez de lutter."},
+{id:"food_thief",name:"Le Randonneur affamé",role:"Explorateur",kind:"thief",humanChance:.55,room:"chambre-01",story:"Il dit avoir perdu son sac. Ses yeux suivent les réserves derrière vous."},
+{id:"poisoner",name:"Le Fournisseur",role:"Explorateur",kind:"spoiled_food",humanChance:.42,room:"chambre-03",story:"Il offre des conserves récupérées dans une cave. Les étiquettes ont été décollées."},
+{id:"fake_healer",name:"La Guérisseuse",role:"Soigneuse",kind:"fake_healer",humanChance:.45,room:"chambre-05",story:"Elle promet des soins avec une méthode apprise dans un refuge."},
+{id:"healer",name:"L'Infirmière",role:"Soigneuse",kind:"healer",humanChance:.92,room:"chambre-01",story:"Sa trousse est presque vide, mais ses gestes sont sûrs. Elle peut soigner deux fois."},
+{id:"kind",name:"La Femme au manteau bleu",role:"Gentille",kind:"kind",humanChance:.98,room:"chambre-02",story:"Elle propose de surveiller le couloir et de partager sa couverture."},
+{id:"butcher_helper",name:"Le Cuisinier",role:"Boucher",kind:"food_helper",humanChance:.96,room:"chambre-04",story:"Il a récupéré des provisions emballées. Il peut nourrir le motel pendant deux jours."},
+{id:"injured_woman",name:"La Femme blessée",role:"Blessée",kind:"injured",humanChance:.9,room:"chambre-03",story:"Elle tient son flanc et laisse une trace sombre sur le seuil. Elle demande de l'aide."},
+{id:"dog",name:"Le Chien",role:"Animal",kind:"dog",humanChance:1,room:"chambre-06",story:"Un chien trempé gratte la porte et grogne vers les chambres vides."},
+{id:"cat",name:"Le Chat",role:"Animal",kind:"cat",humanChance:1,room:"chambre-05",story:"Un chat maigre se glisse sous la porte. Il refuse d'approcher certaines personnes."},
+{id:"baker",name:"Le Boulanger",role:"Boulanger",kind:"baker",humanChance:.95,room:"chambre-01",story:"Il transporte un sac de farine humide et propose de faire durer les réserves."},
+{id:"wrestler",name:"Le Catcheur",role:"Catcheur",kind:"guard",humanChance:.94,room:"chambre-02",story:"Il propose de monter la garde si vous lui donnez un endroit où dormir."},
+{id:"footballer",name:"Le Footballeur",role:"Joueur de foot",kind:"scavenger",humanChance:.9,room:"chambre-03",story:"Il connaît les parkings du secteur et a trouvé du matériel utile."},
+{id:"scout",name:"L'Explorateur",role:"Explorateur",kind:"scavenger",humanChance:.93,room:"chambre-04",story:"Il rapporte nourriture, soins et piles récupérés dans une pharmacie abandonnée."},
+{id:"zombie",name:"Le Visiteur qui ne respire pas",role:"Zombie",kind:"zombie",humanChance:0,room:"chambre-06",story:"Il reste immobile sous la pluie. Sa voix semble venir de très loin."},
+{id:"zombie_child",name:"La Petite Silhouette",role:"Zombie",kind:"zombie",humanChance:0,room:"chambre-05",story:"Une petite silhouette demande à entrer. D'autres formes bougent derrière elle."}
 ];
 
 export const CLUES = [
