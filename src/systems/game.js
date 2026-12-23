@@ -37,6 +37,7 @@ export class Game {
       id: template.id + "-" + Math.random().toString(36).slice(2, 8),
       templateId: template.id, name: template.name, role: template.role || "Visiteur",
       portrait: template.portrait || "", bio: template.bio || template.story,
+      story: template.stories ? pick(template.stories) : (template.story || template.bio || ""), assessment: "Aucun examen effectué. Son état reste inconnu.",
       skill: template.skill || "", human, isRole,
       suspicious, checked: [], alive: true, trust: 0
     };
@@ -85,6 +86,7 @@ export class Game {
     const message = suspicious
       ? person.name + " présente un signe inquiétant : " + clue.label.toLowerCase() + ". Ce n'est pas une preuve."
       : person.name + " ne présente rien d'anormal lors de l'examen : " + clue.label.toLowerCase() + ".";
+    person.assessment = suspicious ? "SUSPECT — " + clue.label + " : un détail paraît anormal. Cela ne constitue pas une preuve." : "RIEN D'ANORMAL — " + clue.label + " : aucun signe particulier observé.";
     this.addLog(message);
     return { ok:true, suspicious, message, cost };
   }
@@ -98,6 +100,7 @@ export class Game {
       ? ["Il raconte comment il a fui la route nationale.", "Il évite votre regard, puis finit par parler de sa famille.", "Son histoire semble cohérente, mais vous manquez de preuves."]
       : ["Il change un détail de son histoire.", "Il vous demande plusieurs fois combien de personnes dorment ici.", "Il parle de la nuit comme s'il l'attendait avec impatience."];
     const message = pick(lines);
+    person.story = message;
     this.addLog(person.name + " : « " + message + " »");
     return { ok:true, message };
   }
