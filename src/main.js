@@ -144,7 +144,7 @@ nightHall = new NightHall($("hall-canvas"), {
   onDoor: openVisitor,
   onWindow: () => { const r=game.observeWindow(); toast(r.message); },
   onHint: toast,
-  onDesk: () => { const r=game.talkAtNight(); toast(r.message); render(); },
+  onDesk: () => { if (game.state.phase === "night") { toast("La réception est calme. Les résidents dorment : les conversations reprendront au matin."); return; } if (!selectedId) { toast("Choisissez d’abord un résident dans le registre, puis revenez à la réception pour lui parler."); return; } const r=game.talk(selectedId); toast(r.message); render(); },
   onRoom: room => toast("La porte de " + room.name + " est fermée. Il faudra trouver la clé.")
 });
 showScreen("title");
