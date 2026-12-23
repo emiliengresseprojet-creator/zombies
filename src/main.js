@@ -29,9 +29,10 @@ function openVisitor() {
 function startGame() {
   $("ending").classList.add("hidden");
   game.start();
-  selectedId = game.state.survivors[0]?.id || null;
+  selectedId = null;
   showScreen("game");
   render();
+  $("intro-overlay").classList.remove("hidden");
 }
 function render() {
   const s = game.state;
@@ -109,6 +110,7 @@ function render() {
   document.body.classList.toggle("night-mode", s.phase === "night" && !s.gameOver);
   nightHall?.setActive(!s.gameOver);
   nightHall?.setCompanions(s.survivors.filter(p => p.nightRole === "dog" || p.nightRole === "cat"));
+  nightHall?.setNight(s.phase === "night");
   if (s.phase === "night") {
     const v = game.getCurrentVisitor();
     $("outside-report").textContent = s.outsideReport;
@@ -131,6 +133,7 @@ function render() {
   }
 }
 $("start").onclick = startGame;
+$("intro-continue").onclick = () => { $("intro-overlay").classList.add("hidden"); toast("08:00 — Le motel est vide. La première journée commence."); };
 $("sleep").onclick = () => { const r=game.sleep(); if(r.ok) toast("La nuit tombe. Trois coups peuvent retentir à la porte."); render(); };
 $("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
 $("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
