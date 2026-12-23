@@ -1,17 +1,28 @@
 const W = 900, H = 500;
 
+// Plan du motel : un couloir vertical rejoint une galerie horizontale.
+// Les zones sombres derrière les portes sont les futures scènes de chambres.
+const DOORS = [
+  { id:"chambre-01", name:"CHAMBRE 01", x:365, y:285, side:"left" },
+  { id:"chambre-02", name:"CHAMBRE 02", x:535, y:285, side:"right" },
+  { id:"chambre-03", name:"CHAMBRE 03", x:365, y:390, side:"left" },
+  { id:"chambre-04", name:"CHAMBRE 04", x:535, y:390, side:"right" },
+  { id:"chambre-05", name:"CHAMBRE 05", x:235, y:240, side:"top" },
+  { id:"chambre-06", name:"CHAMBRE 06", x:665, y:240, side:"top" }
+];
+
 export class NightHall {
-  constructor(canvas, { onDoor, onWindow, onHint } = {}) {
+  constructor(canvas, { onDoor, onWindow, onHint, onRoom } = {}) {
     this.canvas = canvas;
     this.ctx = canvas.getContext("2d");
     this.onDoor = onDoor || (() => {});
     this.onWindow = onWindow || (() => {});
     this.onHint = onHint || (() => {});
-    this.player = { x: 450, y: 390, dir: "up", moving: false };
+    this.onRoom = onRoom || ((room) => this.onHint(room.name + " — cette chambre est verrouillée pour le moment."));
+    this.player = { x: 450, y: 430, dir: "up", moving: false };
     this.keys = new Set();
     this.active = false;
     this.last = 0;
-    this.frame = 0;
     this.bind();
     this.loop = this.loop.bind(this);
     requestAnimationFrame(this.loop);
@@ -29,159 +40,195 @@ export class NightHall {
     window.addEventListener("blur", () => this.keys.clear());
     document.querySelectorAll("[data-move]").forEach(button => {
       const [dx,dy] = button.dataset.move.split(",").map(Number);
-      button.addEventListener("pointerdown", e => { e.preventDefault(); this.step(dx,dy); });
+      const move = e => { e.preventDefault(); this.move(dx,dy,18); };
+      button.addEventListener("pointerdown", move);
     });
-    const interact = document.getElementById("hall-interact");
-    interact?.addEventListener("click", () => this.interact());
+    document.getElementById("hall-interact")?.addEventListener("click", () => this.interact());
   }
 
   setActive(active) {
     if (active && !this.active) {
-      this.player = { x: 450, y: 390, dir: "up", moving: false };
+      this.player = { x: 450, y: 430, dir: "up", moving: false };
       this.canvas.focus?.();
     }
     this.active = active;
     if (!active) this.keys.clear();
   }
 
-  step(dx,dy) {
-    if (!this.active) return;
-    this.move(dx,dy, 18);
+  // Le joueur ne peut marcher que dans l'union des deux branches du T.
+  isWalkable(x,y) {
+    const vertical = x >= 374 && x <= 526 && y >= 88 && y <= 472;
+    const horizontal = x >= 92 && x <= 808 && y >= 108 && y <= 242;
+    return vertical || horizontal;
   }
 
   move(dx,dy,amount) {
+    if (!this.active) return;
     const p = this.player;
     if (Math.abs(dx) > Math.abs(dy)) p.dir = dx < 0 ? "left" : "right";
     else if (dy) p.dir = dy < 0 ? "up" : "down";
     const nx = p.x + dx * amount, ny = p.y + dy * amount;
-    const blocked = (x,y) => (
-      x < 42 || x > 858 || y < 72 || y > 462 ||
-      (x > 110 && x < 285 && y > 190 && y < 315) ||
-      (x > 615 && x < 790 && y > 190 && y < 315) ||
-      (x > 345 && x < 555 && y > 205 && y < 280)
-    );
-    if (!blocked(nx,p.y)) p.x = nx;
-    if (!blocked(p.x,ny)) p.y = ny;
+    // Séparation des axes : permet de longer précisément les murs.
+    if (this.isWalkable(nx,p.y)) p.x = nx;
+    if (this.isWalkable(p.x,ny)) p.y = ny;
   }
 
   nearby() {
     const p = this.player;
-    const dist = (x,y) => Math.hypot(p.x-x,p.y-y);
-    if (dist(450,104) < 82) return "door";
-    if (dist(120,115) < 85 || dist(780,115) < 85) return "window";
-    if (dist(450,245) < 90) return "desk";
-    return "";
+    let closest = null, best = 38;
+    for (const door of DOORS) {
+      const d = Math.hypot(p.x-door.x,p.y-door.y);
+      if (d < best) { best=d; closest=door; }
+    }
+    if (closest) return { type:"room", room:closest };
+    if (Math.hypot(p.x-450,p.y-104) < 52) return { type:"exit" };
+    if (Math.hypot(p.x-145,p.y-158) < 55 || Math.hypot(p.x-755,p.y-158) < 55) return { type:"window" };
+    if (Math.hypot(p.x-450,p.y-190) < 48) return { type:"desk" };
+    return null;
   }
 
   interact() {
     if (!this.active) return;
     const target = this.nearby();
-    if (target === "door") this.onDoor();
-    else if (target === "window") this.onWindow();
-    else if (target === "desk") this.onHint("Le registre est couvert de noms. Certains ont été rayés à l'ongle.");
-    else this.onHint("Rien à portée. Approchez-vous de la porte, des fenêtres ou du comptoir.");
+    if (!target) { this.onHint("Le couloir est silencieux. Approchez-vous d'une porte ou de la réception."); return; }
+    if (target.type === "exit") this.onDoor();
+    else if (target.type === "window") this.onWindow();
+    else if (target.type === "desk") this.onHint("Le registre de la réception est couvert de noms. Certains ont été rayés à l'ongle.");
+    else this.onRoom(target.room);
   }
 
   loop(time) {
     const dt = Math.min(32, time - (this.last || time));
     this.last = time;
     if (this.active) {
-      let dx = 0, dy = 0;
+      let dx=0,dy=0;
       if (this.keys.has("arrowleft") || this.keys.has("a") || this.keys.has("q")) dx--;
       if (this.keys.has("arrowright") || this.keys.has("d")) dx++;
       if (this.keys.has("arrowup") || this.keys.has("w") || this.keys.has("z")) dy--;
       if (this.keys.has("arrowdown") || this.keys.has("s")) dy++;
       if (dx || dy) {
-        const length = Math.hypot(dx,dy) || 1;
-        this.move(dx/length,dy/length,dt*0.19);
-        this.player.moving = true;
-      } else this.player.moving = false;
+        const length=Math.hypot(dx,dy);
+        this.move(dx/length,dy/length,dt*.19);
+        this.player.moving=true;
+      } else this.player.moving=false;
     }
     this.draw(time);
     requestAnimationFrame(this.loop);
   }
 
   draw(time) {
-    const c = this.ctx, p = this.player, t = time/1000;
+    const c=this.ctx,p=this.player,t=time/1000;
     c.clearRect(0,0,W,H);
-    c.fillStyle = "#090d0d"; c.fillRect(0,0,W,H);
-    // Checker-tile floor
-    for (let y=65;y<H;y+=42) for (let x=25;x<W;x+=42) {
-      c.fillStyle = ((x/42+y/42)%2<1) ? "#18201d" : "#121916";
-      c.fillRect(x,y,42,42);
+    c.fillStyle="#080b0a";c.fillRect(0,0,W,H);
+
+    // Les pièces sont visibles derrière les murs : elles seront détaillées ensuite.
+    const rooms=[
+      [28,95,330,135],[542,95,330,135],
+      [28,260,330,100],[542,260,330,100],
+      [28,365,330,105],[542,365,330,105]
+    ];
+    rooms.forEach((r,i)=>{
+      c.fillStyle=i%2?"#15100f":"#111311";c.fillRect(...r);
+      c.strokeStyle="#392d27";c.lineWidth=5;c.strokeRect(...r);
+      c.fillStyle="#43352c";c.fillRect(r[0]+22,r[1]+24,95,35);
+      c.fillStyle="#29211d";c.fillRect(r[0]+28,r[1]+29,83,24);
+      c.fillStyle="#82704f";c.font="10px monospace";c.textAlign="left";
+      c.fillText("CHAMBRE "+String(i+1).padStart(2,"0"),r[0]+18,r[1]+r[3]-14);
+      c.fillStyle="rgba(130,20,30,.09)";c.fillRect(...r);
+    });
+
+    // Couloirs du T : dallage continu.
+    const tile=(x,y)=>{c.fillStyle=((Math.floor(x/36)+Math.floor(y/36))%2===0)?"#252a25":"#1d231f";c.fillRect(x,y,36,36);};
+    for(let y=90;y<480;y+=36)for(let x=360;x<540;x+=36)tile(x,y);
+    for(let y=90;y<252;y+=36)for(let x=80;x<820;x+=36)tile(x,y);
+
+    // Murs épais, angles et plinthes.
+    c.fillStyle="#514238";
+    c.fillRect(80,82,740,18);c.fillRect(80,82,18,178);c.fillRect(802,82,18,178);
+    c.fillRect(80,242,276,15);c.fillRect(544,242,276,15);
+    c.fillRect(356,82,18,390);c.fillRect(526,82,18,390);
+    c.fillRect(356,472,188,16);
+    c.fillStyle="#171b18";
+    c.fillRect(84,100,268,7);c.fillRect(548,100,268,7);
+    c.fillRect(84,250,268,5);c.fillRect(548,250,268,5);
+
+    // Fenêtres extérieures dans la galerie supérieure.
+    for(const x of [112,755]){
+      c.fillStyle="#101820";c.fillRect(x,112,72,48);
+      c.fillStyle="#263c45";c.fillRect(x+5,117,62,38);
+      c.fillStyle="rgba(179,43,51,.24)";c.fillRect(x+5,117,62,38);
+      c.strokeStyle="#9b805b";c.lineWidth=4;c.strokeRect(x,112,72,48);
+      c.fillStyle="rgba(190,55,48,.5)";c.fillRect(x+8,124,56,2);
     }
-    // Back wall and windows
-    c.fillStyle="#171b18"; c.fillRect(0,0,W,82);
-    c.fillStyle="#3a3028"; c.fillRect(0,78,W,9);
-    for (const x of [70,730]) {
-      c.fillStyle="#090d12"; c.fillRect(x,18,100,58);
-      c.fillStyle="#253943"; c.fillRect(x+5,23,90,48);
-      c.fillStyle="rgba(182,48,55,.18)"; c.fillRect(x+5,23,90,48);
-      c.strokeStyle="#78654b"; c.lineWidth=5; c.strokeRect(x,18,100,58);
-      c.fillStyle="#b84a3e"; c.globalAlpha=.4+Math.sin(t*2+x)*.2; c.fillRect(x+8,26,84,3); c.globalAlpha=1;
+
+    // Réception au centre du croisement du T.
+    c.fillStyle="#49352a";c.fillRect(385,151,130,38);
+    c.fillStyle="#806044";c.fillRect(390,146,120,8);
+    c.fillStyle="#201a17";c.fillRect(405,160,90,20);
+    c.fillStyle="#c6a36a";c.font="9px monospace";c.textAlign="center";c.fillText("RÉCEPTION",450,139);
+
+    // Portes : chaque seuil est identifié et interactif.
+    DOORS.forEach((d,i)=>{
+      c.fillStyle="#090b0a";
+      if(d.side==="left"||d.side==="right"){
+        const x=d.side==="left"?348:534;
+        c.fillRect(x,d.y-22,20,44);
+        c.fillStyle="#76563d";c.fillRect(x+3,d.y-19,14,38);
+        c.fillStyle="#c4a16b";c.fillRect(d.side==="left"?x+14:x+3,d.y,3,3);
+      }else{
+        c.fillRect(d.x-23,242,46,16);
+        c.fillStyle="#76563d";c.fillRect(d.x-20,244,40,12);
+        c.fillStyle="#c4a16b";c.fillRect(d.x+12,248,3,3);
+      }
+      c.fillStyle="#c6a36a";c.font="8px monospace";c.textAlign="center";
+      c.fillText(d.id.replace("chambre-","CH. "),d.x,d.side==="top"?276:d.y+34);
+    });
+
+    // Porte principale au sommet du couloir vertical.
+    c.fillStyle="#090d0b";c.fillRect(398,84,104,22);
+    c.fillStyle="#7d4938";c.fillRect(402,86,96,17);
+    c.fillStyle="#c5a36b";c.fillRect(482,92,4,4);
+    c.fillStyle="#c6a36a";c.font="9px monospace";c.fillText("SORTIE / ENTRÉE",450,76);
+
+    // Éclairage instable et nappes colorées psychédéliques.
+    for(const [x,y] of [[450,125],[450,300],[450,430],[220,180],[680,180]]){
+      const pulse=.10+.07*Math.sin(t*4+x)+(Math.sin(t*19+y)>.94?.22:0);
+      const g=c.createRadialGradient(x,y,2,x,y,145);
+      g.addColorStop(0,"rgba(202,167,100,"+pulse+")");
+      g.addColorStop(1,"rgba(202,167,100,0)");
+      c.fillStyle=g;c.fillRect(x-145,y-145,290,290);
+      c.fillStyle="#a18b64";c.fillRect(x-10,y-4,20,4);
     }
-    // Entrance door
-    c.fillStyle="#30251d"; c.fillRect(390,8,120,72);
-    c.fillStyle="#171c19"; c.fillRect(400,14,100,62);
-    c.fillStyle="#bd493d"; c.fillRect(445,15,10,60);
-    c.fillStyle="#c49b62"; c.beginPath(); c.arc(484,48,4,0,Math.PI*2); c.fill();
-    c.fillStyle="#d3b77b"; c.font="10px monospace"; c.textAlign="center"; c.fillText("ENTRÉE",450,98);
-    // Furniture / reception counter
-    c.fillStyle="#49352a"; c.fillRect(340,190,220,72);
-    c.fillStyle="#70513a"; c.fillRect(350,184,200,12);
-    c.fillStyle="#241c18"; c.fillRect(370,207,160,40);
-    c.fillStyle="#b18c57"; c.fillRect(435,193,30,7);
-    c.fillStyle="#c7a86c"; c.font="10px monospace"; c.fillText("RÉCEPTION",450,178);
-    // sofas, plants, vending machine
-    for (const x of [115,625]) {
-      c.fillStyle="#44312c"; c.fillRect(x,210,165,85);
-      c.fillStyle="#725046"; c.fillRect(x+8,202,149,58);
-      c.fillStyle="#2a211e"; c.fillRect(x+12,265,141,25);
-      c.fillStyle="#a18b62"; c.fillRect(x+22,220,4,34);
-    }
-    c.fillStyle="#293b34"; c.fillRect(45,340,65,90); c.fillStyle="#557052";
-    c.beginPath(); c.arc(77,337,32,0,Math.PI*2); c.fill();
-    c.fillStyle="#263a34"; c.fillRect(790,330,58,108); c.fillStyle="#b8433c"; c.fillRect(798,340,42,32);
-    c.fillStyle="#d1b987"; c.font="9px monospace"; c.fillText("SODA",819,355);
-    // Flickering ceiling lights and their pools
-    for (const x of [220,450,680]) {
-      const pulse=.10+.06*Math.sin(t*5+x)+(Math.sin(t*17+x)>0.92?.16:0);
-      const g=c.createRadialGradient(x,112,3,x,112,170);
-      g.addColorStop(0,"rgba(201,169,102,"+pulse+")"); g.addColorStop(1,"rgba(201,169,102,0)");
-      c.fillStyle=g; c.fillRect(x-175,80,350,240);
-      c.fillStyle="#9e8d65"; c.fillRect(x-18,80,36,5);
-    }
-    // Exit mat and ominous shadow
-    c.fillStyle="#332824"; c.fillRect(398,112,104,30);
-    c.fillStyle="rgba(0,0,0,.45)"; c.beginPath(); c.ellipse(450,145+Math.sin(t*1.7)*3,48,11,0,0,Math.PI*2); c.fill();
-    // Player shadow and pixel adventurer
-    c.fillStyle="rgba(0,0,0,.5)"; c.beginPath(); c.ellipse(p.x,p.y+13,13,6,0,0,Math.PI*2); c.fill();
+
+    // Joueur, ombre et lampe torche.
+    c.fillStyle="rgba(0,0,0,.55)";c.beginPath();c.ellipse(p.x,p.y+12,13,6,0,0,Math.PI*2);c.fill();
     const bob=p.moving?Math.sin(t*18)*2:0;
-    c.fillStyle="#17191a"; c.fillRect(p.x-8,p.y-22+bob,16,24);
-    c.fillStyle="#b6a17b"; c.fillRect(p.x-6,p.y-32+bob,12,12);
-    c.fillStyle="#6d8b72"; c.fillRect(p.x-9,p.y-20+bob,18,14);
-    c.fillStyle="#202528"; c.fillRect(p.x-8,p.y-6+bob,6,9); c.fillRect(p.x+2,p.y-6+bob,6,9);
-    c.fillStyle="#d4c39d"; c.fillRect(p.x-5,p.y-29+bob,2,2); c.fillRect(p.x+3,p.y-29+bob,2,2);
-    // Flashlight cone
-    const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}, d=dirs[p.dir];
-    const gx=p.x+d[0]*110, gy=p.y-8+d[1]*110;
-    const beam=c.createRadialGradient(p.x,p.y-8,8,gx,gy,185);
-    beam.addColorStop(0,"rgba(220,207,158,.18)"); beam.addColorStop(1,"rgba(220,207,158,0)");
-    c.fillStyle=beam; c.fillRect(0,0,W,H);
-    // Chromatic aberration / scanlines / vignette
-    c.fillStyle="rgba(145,20,45,.035)"; c.fillRect(0,0,W,H);
-    c.fillStyle="rgba(20,120,105,.025)"; c.fillRect(Math.sin(t)*8,0,W,H);
-    for(let y=0;y<H;y+=4){c.fillStyle="rgba(0,0,0,.12)";c.fillRect(0,y,W,1);}
+    c.fillStyle="#17191a";c.fillRect(p.x-8,p.y-22+bob,16,24);
+    c.fillStyle="#b6a17b";c.fillRect(p.x-6,p.y-32+bob,12,12);
+    c.fillStyle="#718b72";c.fillRect(p.x-9,p.y-20+bob,18,14);
+    c.fillStyle="#202528";c.fillRect(p.x-8,p.y-6+bob,6,9);c.fillRect(p.x+2,p.y-6+bob,6,9);
+    c.fillStyle="#e0c99a";c.fillRect(p.x-5,p.y-29+bob,2,2);c.fillRect(p.x+3,p.y-29+bob,2,2);
+    const dirs={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]},d=dirs[p.dir];
+    const beam=c.createRadialGradient(p.x,p.y-8,5,p.x+d[0]*100,p.y-8+d[1]*100,155);
+    beam.addColorStop(0,"rgba(226,211,164,.22)");beam.addColorStop(1,"rgba(226,211,164,0)");
+    c.fillStyle=beam;c.fillRect(0,0,W,H);
+
+    // Effets CRT, aberration chromatique et vignette.
+    c.fillStyle="rgba(145,20,45,.045)";c.fillRect(0,0,W,H);
+    c.fillStyle="rgba(20,120,105,.025)";c.fillRect(Math.sin(t)*7,0,W,H);
+    for(let y=0;y<H;y+=4){c.fillStyle="rgba(0,0,0,.13)";c.fillRect(0,y,W,1);}
     const v=c.createRadialGradient(W/2,H/2,120,W/2,H/2,540);
-    v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.72)");
+    v.addColorStop(0,"rgba(0,0,0,0)");v.addColorStop(1,"rgba(0,0,0,.78)");
     c.fillStyle=v;c.fillRect(0,0,W,H);
-    // Interaction prompt
+    if(Math.sin(t*23)>.985){c.fillStyle="rgba(190,35,50,.14)";c.fillRect(0,0,W,H);}
+
     const near=this.nearby();
     if(near){
-      c.fillStyle="rgba(8,10,9,.88)";c.fillRect(315,450,270,30);
-      c.fillStyle="#d8c8a4";c.font="12px monospace";c.textAlign="center";
-      c.fillText(near==="door"?"[ E ]  RÉPONDRE À LA PORTE":near==="window"?"[ E ]  REGARDER DEHORS":"[ E ]  EXAMINER LE COMPTOIR",450,470);
+      const label=near.type==="room"?"[ E ]  ENTRER — "+near.room.name:
+        near.type==="exit"?"[ E ]  RÉPONDRE À LA PORTE":
+        near.type==="window"?"[ E ]  REGARDER DEHORS":"[ E ]  EXAMINER LA RÉCEPTION";
+      c.fillStyle="rgba(8,10,9,.92)";c.fillRect(245,450,410,30);
+      c.fillStyle="#e0cda6";c.font="12px monospace";c.textAlign="center";c.fillText(label,450,470);
     }
-    if(Math.sin(t*23)>0.985){c.fillStyle="rgba(190,35,50,.12)";c.fillRect(0,0,W,H);}
   }
 }
