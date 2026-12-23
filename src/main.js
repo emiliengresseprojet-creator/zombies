@@ -140,6 +140,7 @@ nightHall = new NightHall($("hall-canvas"), {
   onDoor: openVisitor,
   onWindow: () => { const r=game.observeWindow(); toast(r.message); },
   onHint: toast,
+  onDesk: () => { const r=game.talkAtNight(); toast(r.message); render(); },
   onRoom: room => toast("La porte de " + room.name + " est fermée. Il faudra trouver la clé.")
 });
 showScreen("title");
