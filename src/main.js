@@ -65,6 +65,7 @@ function render() {
   $("profile-portrait").src = selected ? selected.portrait : "";
   $("profile-portrait").style.display = selected && selected.portrait ? "block" : "none";
   $("profile-story").textContent = selected ? (selected.story || selected.bio) : "Aucune histoire disponible.";
+  $("profile-dialogue").textContent = selected?.lastDialogue || "Aucun échange enregistré.";
   $("profile-assessment").textContent = selected ? selected.assessment : "Aucun examen effectué.";
   $("profile-assessment").className = "assessment " + (selected && selected.assessment.startsWith("SUSPECT") ? "suspicious" : selected && selected.assessment.startsWith("RIEN") ? "clear" : "unknown");
   $("inspection-actions").innerHTML = "";
@@ -105,8 +106,15 @@ function render() {
   }
   if (s.gameOver) {
     $("ending").classList.remove("hidden");
-    $("ending-title").textContent = s.outcome === "win" ? "L'ÉVACUATION" : "FIN DE PARTIE";
-    $("ending-copy").textContent = "Vous avez atteint la fin du dixième jour. Survivants restants : " + s.survivors.length + ".";
+    const rescued = s.survivors.length;
+    $("ending-title").textContent = s.outcome === "win" ? (rescued >= 3 ? "ILS ONT ENTENDU NOS SIGNAUX" : "L'AUBE, ENFIN") : "LE MOTEL EST TOMBÉ";
+    $("ending-copy").textContent = s.outcome === "win"
+      ? "Après dix jours, les secours atteignent enfin le secteur 09. Vous quittez le motel avec " + rescued + " survivant(s). Mais personne ne saura jamais combien de ceux qui ont frappé à la porte étaient réellement humains."
+      : "Le silence a gagné le motel. Il ne reste personne pour répondre aux secours — s'ils viennent un jour.";
+    $("ending-stats").textContent = "BILAN — " + rescued + " survivant(s) présent(s) · " + s.accepted + " visiteur(s) accueilli(s) · " + s.refused + " refus · " + s.expelled + " expulsion(s) · " + s.disappearances + " disparition(s).";
+    $("ending-epilogue").textContent = s.outcome === "win"
+      ? (s.food > 0 ? "Dernier relevé : " + s.food + " ration(s) restante(s). " : "Les réserves sont épuisées. ") + (s.power > 0 ? "Le générateur tient encore." : "Le motel est plongé dans le noir.")
+      : "Le registre est fermé. FIN DU RAPPORT.";
   }
 }
 $("start").onclick = startGame;
