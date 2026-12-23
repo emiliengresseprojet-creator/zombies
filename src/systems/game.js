@@ -27,6 +27,7 @@ export class Game {
     const chosen = CHARACTER_ROSTER;
     this.state.survivors = chosen.map((c, i) => this.makePerson(c, i === 0 ? true : false, true));
     this.state.survivors.forEach((p,i) => { p.roomId = "chambre-0" + (i+1); });
+    this.state.survivors.forEach((p,i) => { p.roomId = "chambre-0" + (i+1); });
   }
 
   makePerson(template, human, isRole = false) {
@@ -41,7 +42,9 @@ export class Game {
       portrait: template.portrait || "", bio: template.bio || template.story,
       story: template.stories ? pick(template.stories) : (template.story || template.bio || ""), assessment: "Aucun examen effectué. Son état reste inconnu.",
       skill: template.skill || "", human, isRole,
-      suspicious, checked: [], alive: true, trust: 0
+      suspicious, checked: [], alive: true, trust: 0,
+      roomId: template.room || ("chambre-0" + (1 + Math.floor(Math.random()*6))),
+      nightRole: template.kind || "resident", healedUses: template.kind === "healer" ? 2 : 0
     };
   }
 
