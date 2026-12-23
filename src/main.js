@@ -26,7 +26,7 @@ function openVisitor() {
   const visitor = game.getCurrentVisitor();
   if (!visitor) { toast("La porte est silencieuse. Vous pouvez attendre l'aube."); return; }
   $("visitor-panel").classList.remove("hidden");
-  $("visitor-name").textContent = visitor.name + (visitor.role ? " — " + visitor.role : "");
+  $("visitor-name").textContent = visitor.name;
   $("visitor-story").textContent = (visitor.story || visitor.bio) + (visitor.roomId ? "\n\nCHAMBRE ATTRIBUÉE : " + visitor.roomId.toUpperCase() : "");
   $("visitor-portrait").src = visitor.portrait || "";
   $("visitor-portrait").style.display = visitor.portrait ? "block" : "none";
@@ -48,6 +48,18 @@ function render() {
   $("medicine").textContent = s.medicine;
   $("power").textContent = s.power;
   $("survivor-count").textContent = s.survivors.length;
+  const deathReport = $("death-report");
+  const deathList = $("death-list");
+  deathReport.classList.toggle("hidden", s.deaths.length === 0);
+  $("death-count-label").textContent = s.deaths.length + (s.deaths.length === 1 ? " MORT" : " MORTS");
+  deathList.innerHTML = "";
+  s.deaths.forEach(death => {
+    const item = document.createElement("p");
+    item.className = "death-entry";
+    const place = death.roomId ? " · " + death.roomId.toUpperCase() : "";
+    item.textContent = "JOUR " + death.day + " — " + death.name + place + " — " + death.cause;
+    deathList.append(item);
+  });
   $("log").innerHTML = s.log.map(line => "<p></p>").join("");
   [...$("log").children].forEach((el,i) => el.textContent = s.log[i]);
   $("clue-list").innerHTML = "";
@@ -71,7 +83,7 @@ function render() {
     const name = document.createElement("b");
     name.textContent = person.name;
     const role = document.createElement("small");
-    role.textContent = person.role + (person.isRole ? " — SPÉCIALISTE" : "");
+    role.textContent = "RÉSIDENT";
     copy.append(name,role);
     card.append(portrait,copy);
     card.onclick = () => { selectedId = person.id; render(); };
