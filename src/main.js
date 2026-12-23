@@ -1,10 +1,12 @@
 import { Game } from "./systems/game.js";
 import { CHARACTER_ROSTER, CLUES } from "./data/characters.js";
+import { NightHall } from "./ui/night-hall.js";
 
 const game = new Game();
 const $ = id => document.getElementById(id);
 let selectedId = null;
 let toastTimer = null;
+let nightHall;
 
 function showScreen(id) {
   document.querySelectorAll(".screen").forEach(s => s.classList.toggle("active", s.id === id));
@@ -14,6 +16,15 @@ function toast(message) {
   $("toast").classList.add("visible");
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => $("toast").classList.remove("visible"), 3200);
+}
+function openVisitor() {
+  const visitor = game.getCurrentVisitor();
+  if (!visitor) { toast("La porte est silencieuse. Vous pouvez attendre l'aube."); return; }
+  $("visitor-panel").classList.remove("hidden");
+  $("visitor-name").textContent = visitor.name;
+  $("visitor-story").textContent = visitor.story || visitor.bio;
+  $("visitor-portrait").src = visitor.portrait || "";
+  $("visitor-portrait").style.display = visitor.portrait ? "block" : "none";
 }
 function startGame() {
   $("ending").classList.add("hidden");
@@ -93,17 +104,16 @@ function render() {
   }
   $("day-controls").classList.toggle("hidden",s.phase !== "day");
   $("night-controls").classList.toggle("hidden",s.phase !== "night");
-  $("visitor-panel").classList.toggle("hidden",s.phase !== "night");
+  $("night-exploration").classList.toggle("hidden",s.phase !== "night");
+  $("day-layout").classList.toggle("hidden",s.phase !== "day");
+  nightHall?.setActive(s.phase === "night" && !s.gameOver);
   if (s.phase === "night") {
     const v = game.getCurrentVisitor();
     $("outside-report").textContent = s.outsideReport;
-    $("visitor-name").textContent = v ? v.name : "PLUS PERSONNE À LA PORTE";
-    $("visitor-story").textContent = v ? (v.story || v.bio) : "Le couloir est silencieux. Vous pouvez terminer la nuit.";
-    $("visitor-portrait").src = v?.portrait || "";
-    $("visitor-portrait").style.display = v?.portrait ? "block" : "none";
     $("accept-visitor").disabled = !v;
     $("refuse-visitor").disabled = !v;
     $("finish-night").disabled = !!v;
+    $("finish-night").textContent = v ? "RÉPONDEZ À LA PORTE POUR CONTINUER" : "ATTENDRE L'AUBE";
   }
   if (s.gameOver) {
     $("ending").classList.remove("hidden");
@@ -121,11 +131,16 @@ function render() {
 $("start").onclick = startGame;
 $("sleep").onclick = () => { const r=game.sleep(); if(r.ok) toast("La nuit tombe. Trois coups peuvent retentir à la porte."); render(); };
 $("observe").onclick = () => { const r=game.observeWindow(); toast(r.message); render(); };
-$("accept-visitor").onclick = () => { const r=game.answerVisitor(true); toast(r.message); render(); };
-$("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); toast(r.message); render(); };
+$("accept-visitor").onclick = () => { const r=game.answerVisitor(true); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
+$("refuse-visitor").onclick = () => { const r=game.answerVisitor(false); $("visitor-panel").classList.add("hidden"); toast(r.message + (r.remaining ? " D'autres coups retentissent bientôt." : "")); render(); };
 $("finish-night").onclick = () => { const r=game.finishNight(); if(r.ok) toast("Le jour se lève."); render(); };
 $("restart").onclick = startGame;
-$("menu").onclick = () => showScreen("title");
+$("menu").onclick = () => nightHall = new NightHall($("hall-canvas"), {
+  onDoor: openVisitor,
+  onWindow: () => { const r=game.observeWindow(); toast(r.message); },
+  onHint: toast
+});
+showScreen("title");
 $("radio").onclick = () => toast(game.state.phase === "day" ? "RADIO : " + (game.getClues().at(-1)?.detail || "Parasites. Aucun signal stable.") : "La radio grésille dans le noir.");
 $("tv").onclick = () => toast("TÉLÉVISION : « Restez à l'intérieur. N'ouvrez à personne après le coucher du soleil. »");
 $("window-action").onclick = () => { const r=game.observeWindow(); toast(r.message); };
