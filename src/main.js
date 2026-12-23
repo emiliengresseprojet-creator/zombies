@@ -62,6 +62,11 @@ function render() {
   const selected = s.survivors.find(p => p.id === selectedId);
   $("selected-name").textContent = selected ? selected.name : "AUCUN SURVIVANT SÉLECTIONNÉ";
   $("selected-bio").textContent = selected ? selected.bio : "Sélectionnez une personne pour agir.";
+  $("profile-portrait").src = selected ? selected.portrait : "";
+  $("profile-portrait").style.display = selected && selected.portrait ? "block" : "none";
+  $("profile-story").textContent = selected ? (selected.story || selected.bio) : "Aucune histoire disponible.";
+  $("profile-assessment").textContent = selected ? selected.assessment : "Aucun examen effectué.";
+  $("profile-assessment").className = "assessment " + (selected && selected.assessment.startsWith("SUSPECT") ? "suspicious" : selected && selected.assessment.startsWith("RIEN") ? "clear" : "unknown");
   $("inspection-actions").innerHTML = "";
   if (selected && s.phase === "day") {
     game.getClues().forEach(clue => {
@@ -91,7 +96,7 @@ function render() {
     const v = game.getCurrentVisitor();
     $("outside-report").textContent = s.outsideReport;
     $("visitor-name").textContent = v ? v.name : "PLUS PERSONNE À LA PORTE";
-    $("visitor-story").textContent = v ? v.bio : "Le couloir est silencieux. Vous pouvez terminer la nuit.";
+    $("visitor-story").textContent = v ? (v.story || v.bio) : "Le couloir est silencieux. Vous pouvez terminer la nuit.";
     $("visitor-portrait").src = v?.portrait || "";
     $("visitor-portrait").style.display = v?.portrait ? "block" : "none";
     $("accept-visitor").disabled = !v;
