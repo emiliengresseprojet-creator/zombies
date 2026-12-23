@@ -21,8 +21,8 @@ function openVisitor() {
   const visitor = game.getCurrentVisitor();
   if (!visitor) { toast("La porte est silencieuse. Vous pouvez attendre l'aube."); return; }
   $("visitor-panel").classList.remove("hidden");
-  $("visitor-name").textContent = visitor.name;
-  $("visitor-story").textContent = visitor.story || visitor.bio;
+  $("visitor-name").textContent = visitor.name + (visitor.role ? " — " + visitor.role : "");
+  $("visitor-story").textContent = (visitor.story || visitor.bio) + (visitor.roomId ? "\n\nCHAMBRE ATTRIBUÉE : " + visitor.roomId.toUpperCase() : "");
   $("visitor-portrait").src = visitor.portrait || "";
   $("visitor-portrait").style.display = visitor.portrait ? "block" : "none";
 }
