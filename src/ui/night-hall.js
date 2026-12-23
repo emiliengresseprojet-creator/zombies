@@ -99,7 +99,7 @@ export class NightHall {
   interact() {
     if (!this.active) return;
     const target = this.nearby();
-    if (!target) { this.onHint("Le couloir est silencieux. Approchez-vous d'une porte ou de la réception."); return; }
+    if (!target) { this.onHint(this.isNight ? "La réception est fermée : les résidents dorment. La nuit, dirigez-vous vers l’entrée pour accueillir les visiteurs." : "Le couloir est silencieux. Approchez-vous d’une porte, d’une fenêtre ou de la réception."); return; }
     if (target.type === "exit") this.onDoor();
     else if (target.type === "window") this.onWindow();
     else if (target.type === "desk") this.onDesk();
