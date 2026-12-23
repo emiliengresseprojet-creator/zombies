@@ -18,6 +18,7 @@ export class Game {
     };
     this.roster = CHARACTER_ROSTER;
     this.spawnStartingSurvivors();
+    this.unlockClues();
     return this.state;
   }
 
