@@ -126,7 +126,7 @@ function render() {
     $("ending-copy").textContent = s.outcome === "win"
       ? "Après dix jours, les secours atteignent enfin le secteur 09. Vous quittez le motel avec " + rescued + " survivant(s). Mais personne ne saura jamais combien de ceux qui ont frappé à la porte étaient réellement humains."
       : "Le silence a gagné le motel. Il ne reste personne pour répondre aux secours — s'ils viennent un jour.";
-    $("ending-stats").textContent = "BILAN — " + rescued + " survivant(s) présent(s) · " + s.accepted + " visiteur(s) accueilli(s) · " + s.refused + " refus · " + s.expelled + " expulsion(s) · " + s.disappearances + " disparition(s).";
+    $("ending-stats").textContent = "BILAN — " + rescued + " survivant(s) présent(s) · " + s.accepted + " visiteur(s) accueilli(s) · " + s.refused + " refus · " + s.expelled + " expulsion(s) · " + s.disappearances + " disparition(s) · " + s.deaths.length + " décès enregistrés.";
     $("ending-epilogue").textContent = s.outcome === "win"
       ? (s.food > 0 ? "Dernier relevé : " + s.food + " ration(s) restante(s). " : "Les réserves sont épuisées. ") + (s.power > 0 ? "Le générateur tient encore." : "Le motel est plongé dans le noir.")
       : "Le registre est fermé. FIN DU RAPPORT.";
@@ -144,7 +144,7 @@ nightHall = new NightHall($("hall-canvas"), {
   onDoor: openVisitor,
   onWindow: () => { const r=game.observeWindow(); toast(r.message); },
   onHint: toast,
-  onDesk: () => { if (game.state.phase === "night") { toast("La réception est calme. Les résidents dorment : les conversations reprendront au matin."); return; } if (!selectedId) { toast("Choisissez d’abord un résident dans le registre, puis revenez à la réception pour lui parler."); return; } const r=game.talk(selectedId); toast(r.message); render(); },
+  onDesk: () => { if (game.state.phase === "night") { openVisitor(); return; } toast("L’accueil ouvre uniquement la nuit. Le jour, sélectionnez un résident dans le registre en bas pour l’interroger."); },
   onRoom: room => toast("La porte de " + room.name + " est fermée. Il faudra trouver la clé.")
 });
 showScreen("title");
