@@ -212,5 +212,22 @@ export class Game {
     return {ok:true};
   }
 
+  talkAtNight() {
+    if(this.state.phase!=="night")return {ok:false,message:"La réception n'est accessible que pendant la nuit."};
+    const people=this.state.survivors.filter(p=>p.alive);
+    if(!people.length)return {ok:false,message:"Personne ne répond depuis les chambres."};
+    const person=pick(people);
+    const lines={
+      butcher:["« J'ai entendu le verrou de la réserve tourner tout seul. »","« Quelqu'un a déplacé les conserves. Je n'ai pas touché aux stocks. »"],
+      explorer:["« Il y a des pas dehors, mais ils s'arrêtent toujours devant la chambre 06. »","« J'ai vu une lumière bouger dans une chambre pourtant vide. »"],
+      electrician:["« La radio reçoit un signal qui n'utilise aucune fréquence connue. »","« Le tableau électrique a été touché. Ce n'est pas une panne normale. »"],
+      explorer_alt:["« Le chien refuse de passer devant la porte du fond. »","« Les traces dans le couloir ne correspondent pas aux chaussures des résidents. »"]
+    };
+    const dialogue=pick(lines[person.templateId]||["« Je n'arrive pas à dormir. J'entends quelqu'un marcher dans le couloir. »","« Ne laissez pas la lumière de la réception s'éteindre. »"]);
+    person.lastDialogue=dialogue;
+    this.addLog("RÉCEPTION — "+person.name+" : "+dialogue);
+    return {ok:true,message:person.name+" ("+person.roomId+") : "+dialogue};
+  }
+
   getCurrentVisitor() { return this.state.visitorQueue[0] || null; }
 }
