@@ -92,7 +92,7 @@ export class NightHall {
     if (closest) return { type:"room", room:closest };
     if (Math.hypot(p.x-450,p.y-104) < 43 && p.dir === "up") return { type:"exit" };
     if ((Math.hypot(p.x-116,p.y-158) < 38 && p.dir === "left") || (Math.hypot(p.x-784,p.y-158) < 38 && p.dir === "right")) return { type:"window" };
-    if (!this.isNight && Math.hypot(p.x-450,p.y-190) < 42 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
+    if (this.isNight && Math.hypot(p.x-450,p.y-164) < 46 && (p.dir === "up" || p.dir === "down")) return { type:"desk" };
     return null;
   }
 
@@ -177,7 +177,7 @@ export class NightHall {
 
     // Fenêtres encastrées dans les murs extérieurs : deux baies verticales symétriques.
     for(const x of [82,800]){
-      c.fillStyle="#080d10";c.fillRect(x,126,18,64,);
+      c.fillStyle="#080d10";c.fillRect(x,126,18,64);
       c.fillStyle="#20343b";c.fillRect(x+3,130,12,56);
       c.fillStyle="rgba(179,43,51,.22)";c.fillRect(x+3,130,12,56);
       c.strokeStyle="#a58a61";c.lineWidth=3;c.strokeRect(x+1,127,16,62);
@@ -187,12 +187,15 @@ export class NightHall {
     }
 
     // Réception au centre du croisement du T.
-    c.fillStyle="rgba(0,0,0,.45)";c.fillRect(380,190,140,9);
-    c.fillStyle="#49352a";c.fillRect(385,151,130,38);
+    // Sas d’entrée : murs latéraux reliant la porte au comptoir.
+    c.fillStyle="#514238";c.fillRect(374,101,16,46);c.fillRect(510,101,16,46);
+    c.fillStyle="#171b18";c.fillRect(377,104,10,40);c.fillRect(513,104,10,40);
+    c.fillStyle="rgba(0,0,0,.5)";c.fillRect(380,183,140,10);
+    c.fillStyle="#49352a";c.fillRect(385,151,130,35);
     c.fillStyle="#806044";c.fillRect(390,146,120,8);
-    c.fillStyle="#201a17";c.fillRect(405,160,90,20);
+    c.fillStyle="#201a17";c.fillRect(405,160,90,18);
     c.fillStyle="#a7895e";c.fillRect(397,154,10,5);c.fillRect(493,154,10,5);
-    c.fillStyle="#c6a36a";c.font="9px monospace";c.textAlign="center";c.fillText("RÉCEPTION",450,139);
+    c.fillStyle="#c6a36a";c.font="9px monospace";c.textAlign="center";c.fillText("ACCUEIL / ENTRÉE",450,139);
 
     // Portes : chaque seuil est identifié et interactif.
     DOORS.forEach((d,i)=>{
@@ -279,7 +282,7 @@ export class NightHall {
     if(near){
       const label=near.type==="room"?"[ E ]  ENTRER — "+near.room.name:
         near.type==="exit"?"[ E ]  RÉPONDRE À LA PORTE":
-        near.type==="window"?"[ E ]  REGARDER DEHORS":"[ E ]  EXAMINER LA RÉCEPTION";
+        near.type==="window"?"[ E ]  REGARDER DEHORS":"[ E ]  ACCUEILLIR À L’ENTRÉE";
       c.fillStyle="rgba(8,10,9,.92)";c.fillRect(245,450,410,30);
       c.fillStyle="#e0cda6";c.font="12px monospace";c.textAlign="center";c.fillText(label,450,470);
     }
