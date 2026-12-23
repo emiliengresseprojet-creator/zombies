@@ -15,7 +15,7 @@ export class Game {
       clueIds: [], inspected: {}, nightIndex: 0,
       outsideReport: "La route est silencieuse. La pluie couvre les bruits lointains.",
       gameOver: false, outcome: null, electricianBonusUsed: false,
-      accepted: 0, refused: 0, expelled: 0, disappearances: 0
+      accepted: 0, refused: 0, expelled: 0, disappearances: 0, deaths: [], playerAlive: true
     };
     this.roster = CHARACTER_ROSTER;
     this.state.survivors = [];
@@ -44,6 +44,17 @@ export class Game {
       roomId: template.room || ("chambre-0" + (1 + Math.floor(Math.random()*6))),
       nightRole: template.kind || "resident", healedUses: template.kind === "healer" ? 2 : 0
     };
+  }
+
+  recordDeath(person, cause, detail = "") {
+    if (!person || !person.alive) return;
+    person.alive = false;
+    person.deathCause = cause;
+    person.deathDay = this.state.day;
+    this.state.deaths.push({ id:person.id, name:person.name, role:person.role, roomId:person.roomId, day:this.state.day, cause, detail });
+    this.state.survivors = this.state.survivors.filter(p => p.id !== person.id);
+    this.state.disappearances++;
+    this.addLog("DÉCÈS — " + person.name + " (" + person.roomId + ") : " + cause + (detail ? " — " + detail : ""));
   }
 
   addLog(message) {
@@ -212,9 +223,9 @@ export class Game {
     if(this.state.phase!=="night"||this.state.visitorQueue.length)return {ok:false,message:"Répondez d'abord à toutes les personnes qui frappent."};
     const alive=this.state.survivors.filter(p=>p.alive), roles=k=>alive.filter(p=>p.nightRole===k);
     if(roles("saboteur").length){this.state.power=Math.max(0,this.state.power-2);this.state.outsideReport="La radio ne capte plus qu'un sifflement aigu. Le câble d'antenne a été sectionné.";this.addLog("SABOTAGE — L'Électricien a coupé les communications avec le signal extraterrestre.");}
-    if(roles("killer").length){const vs=alive.filter(p=>p.nightRole!=="killer");if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("MEURTRE — "+v.name+" a été tué pendant la nuit. La porte de "+v.roomId+" est restée ouverte.");}}
+    if(roles("killer").length){const vs=alive.filter(p=>p.nightRole!=="killer");if(vs.length){const v=pick(vs);this.recordDeath(v,"Assassiné pendant la nuit","La porte de sa chambre est restée ouverte.");}}
     if(roles("assassin").length){this.state.gameOver=true;this.state.outcome="lost";this.state.playerAlive=false;this.addLog("FIN BRUTALE — L'Assassin vous a atteint avant le déclenchement de l'alarme.");return {ok:true};}
-    if(roles("enchanter").length){const v=this.state.survivors.find(p=>p.human&&p.nightRole!=="enchanter");if(v){this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("TRAGÉDIE — "+v.name+" a succombé à l'emprise de l'Enchanteur. Le rapport reste vague.");}}
+    if(roles("enchanter").length){const v=this.state.survivors.find(p=>p.human&&p.nightRole!=="enchanter");if(v){this.recordDeath(v,"Tragédie inexpliquée","L’emprise de l’Enchanteur a été fatale.");}}
     if(roles("thief").length){this.state.food=Math.max(0,this.state.food-3);this.addLog("VOL — Des réserves ont disparu de la cuisine.");}
     if(roles("spoiled_food").length){this.state.food=Math.max(0,this.state.food-2);this.state.survivors.forEach(p=>p.sick=true);this.addLog("INTOXICATION — Les provisions étaient avariées. Plusieurs personnes sont malades.");}
     if(roles("fake_healer").length){this.state.medicine=Math.max(0,this.state.medicine-1);this.addLog("FAUSSE AIDE — La prétendue soigneuse a gaspillé des médicaments.");}
@@ -223,13 +234,13 @@ export class Game {
     if(roles("scavenger").length){this.state.food+=3;this.state.medicine+=1;this.state.power+=1;this.addLog("RÉCOLTE — L'Explorateur rapporte nourriture, soins et piles.");}
     if(roles("baker").length){this.state.food+=2;this.addLog("FOUR — Le Boulanger a préparé du pain pour le lendemain.");}
     if(roles("guard").length)this.addLog("GARDE — Le Catcheur a monté la garde. Aucun rôdeur n'a franchi le couloir.");
-    if(roles("zombie").length){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("ATTAQUE — Un zombie a pénétré dans "+v.roomId+". "+v.name+" n'a pas survécu.");}}
+    if(roles("zombie").length){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.recordDeath(v,"Attaque de zombie","Un rôdeur a pénétré dans la chambre.");}}
     const infiltrators=this.state.survivors.filter(p=>p.alive&&!p.human);
-    if(infiltrators.length>=2){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.state.survivors=this.state.survivors.filter(p=>p.id!==v.id);this.state.disappearances++;this.addLog("DISPARITION — "+v.name+" manque à l'appel. Des traces mènent à sa chambre.");}}
+    if(infiltrators.length>=2){const vs=this.state.survivors.filter(p=>p.human);if(vs.length){const v=pick(vs);this.recordDeath(v,"Disparition nocturne","Des traces mènent à sa chambre.");}}
     const butcher=this.state.survivors.some(p=>p.templateId==="butcher");
     this.state.food=clamp(this.state.food-Math.max(1,Math.ceil(this.state.survivors.length/3))+(butcher?1:0),0,99);
     this.state.power=clamp(this.state.power-1,0,20);
-    if(this.state.food<=0)this.addLog("FAIM — Les réserves sont vides.");
+    if(this.state.food<=0){this.addLog("FAIM — Les réserves sont vides.");const victim=this.state.survivors.find(p=>p.human);if(victim)this.recordDeath(victim,"Famine","Les réserves du motel sont épuisées.");}
     this.state.day++;
     if(this.state.survivors.length===0){this.state.gameOver=true;this.state.outcome="lost";this.addLog("06:00 — Plus personne ne répond à l'appel.");return {ok:true};}
     this.state.phase="day";this.state.energy=this.state.maxEnergy;this.state.electricianBonusUsed=false;this.state.survivors.forEach(p=>p.checked=[]);this.state.visitorsTonight=[];
