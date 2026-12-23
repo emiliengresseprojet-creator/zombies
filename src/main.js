@@ -24,7 +24,7 @@ function openVisitor() {
     return;
   }
   const visitor = game.getCurrentVisitor();
-  if (!visitor) { toast("La porte est silencieuse. Vous pouvez attendre l'aube."); return; }
+  if (!visitor) { const message = "Il n'y a plus personne à la porte cette nuit. Vous pouvez attendre l'aube."; toast(message); nightHall?.showMessage(message); return; }
   $("visitor-panel").classList.remove("hidden");
   $("visitor-name").textContent = visitor.name;
   $("visitor-story").textContent = (visitor.story || visitor.bio) + (visitor.roomId ? "\n\nCHAMBRE ATTRIBUÉE : " + visitor.roomId.toUpperCase() : "");
