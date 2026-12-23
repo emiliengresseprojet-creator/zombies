@@ -179,8 +179,9 @@ export class Game {
     this.state.visitorQueue.forEach((visitor,i)=>{visitor.roomId=shuffledRooms[i%shuffledRooms.length];});
     this.state.nightIndex = 0;
     this.state.outsideReport = this.getOutsideReport();
-    this.addLog("20:00 — Le soleil disparaît. Quelqu'un frappe à l'entrée.");
-    return { ok:true };
+    const visitorCount = this.state.visitorQueue.length;
+    this.addLog(visitorCount ? "20:00 — Le soleil disparaît. " + visitorCount + (visitorCount === 1 ? " personne frappe" : " personnes frappent") + " à l'entrée." : "20:00 — Le soleil disparaît. La nuit est étrangement silencieuse.");
+    return { ok:true, visitorCount };
   }
 
   getOutsideReport() {
@@ -212,7 +213,7 @@ export class Game {
   answerVisitor(accept) {
     if (this.state.phase !== "night" || this.state.gameOver) return { ok:false, message:"Aucun visiteur n'attend." };
     const visitor = this.state.visitorQueue.shift();
-    if (!visitor) return { ok:false, message:"La porte est silencieuse." };
+    if (!visitor) return { ok:false, message:"Il n'y a plus personne à la porte cette nuit. Attendez l'aube.", remaining:0 };
     let message;
     if (accept) {
       visitor.roomId = visitor.roomId || ("chambre-0"+(1+Math.floor(Math.random()*6)));
@@ -227,11 +228,15 @@ export class Game {
     }
     this.state.nightIndex++;
     this.addLog(message);
-    return { ok:true, message, remaining:this.state.visitorQueue.length };
+    const remaining = this.state.visitorQueue.length;
+    if (remaining === 0) this.addLog("PORTE — Plus aucun visiteur n'attend. Le motel peut enfin passer le reste de la nuit.");
+    return { ok:true, message, remaining };
   }
 
   finishNight() {
-    if(this.state.phase!=="night"||this.state.visitorQueue.length)return {ok:false,message:"Répondez d'abord à toutes les personnes qui frappent."};
+    if(this.state.gameOver)return {ok:false,message:"La partie est terminée."};
+    if(this.state.phase!=="night")return {ok:false,message:"La nuit n'est pas en cours."};
+    if(this.state.visitorQueue.length)return {ok:false,message:"Il reste encore quelqu'un à la porte. Répondez avant d'attendre l'aube."};
     const alive=this.state.survivors.filter(p=>p.alive), roles=k=>alive.filter(p=>p.nightRole===k);
     if(roles("saboteur").length){this.state.power=Math.max(0,this.state.power-2);this.state.outsideReport="La radio ne capte plus qu'un sifflement aigu. Le câble d'antenne a été sectionné.";this.addLog("SABOTAGE — L'Électricien a coupé les communications avec le signal extraterrestre.");}
     if(roles("killer").length){const vs=alive.filter(p=>p.nightRole!=="killer");if(vs.length){const v=pick(vs);this.recordDeath(v,"Assassiné pendant la nuit","La porte de sa chambre est restée ouverte.");}}
