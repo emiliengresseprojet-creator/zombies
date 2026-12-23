@@ -22,6 +22,7 @@ export class NightHall {
     this.onDesk = onDesk || (() => this.onHint("La réception est déserte."));
     this.player = { x: 450, y: 430, dir: "up", moving: false };
     this.companions = [];
+    this.isNight = false;
     this.keys = new Set();
     this.active = false;
     this.last = 0;
@@ -49,6 +50,7 @@ export class NightHall {
   }
 
   setCompanions(people = []) { this.companions = people; }
+  setNight(value) { this.isNight = value; }
 
   setActive(active) {
     if (active && !this.active) {
@@ -213,24 +215,25 @@ export class NightHall {
       c.fillStyle="#a18b64";c.fillRect(x-10,y-4,20,4);
     }
 
-    this.companions.slice(0,2).forEach((pet,i)=>{
-      const x=i===0?420:480,y=210,bob=Math.sin(t*1.7+i)*1.2;
-      c.save();c.translate(x,y+bob);c.fillStyle="rgba(0,0,0,.55)";
-      c.beginPath();c.ellipse(0,8,19,6,0,0,Math.PI*2);c.fill();
+    if(this.isNight) this.companions.slice(0,2).forEach((pet,i)=>{
+      const ox=i===0?405:495,oy=208+Math.sin(t*1.5+i)*.8;
+      const px=(x,y,w,h,color)=>{c.fillStyle=color;c.fillRect(ox+x,oy+y,w,h);};
+      c.save();c.fillStyle="rgba(0,0,0,.62)";c.beginPath();c.ellipse(ox,oy+9,23,7,0,0,Math.PI*2);c.fill();
       if(pet.nightRole==="dog"){
-        c.fillStyle="#8b6545";c.fillRect(-12,-7,23,12);c.fillRect(7,-9,10,10);
-        c.fillStyle="#65442f";c.fillRect(9,-15,5,8);c.fillRect(17,-14,5,8);
-        c.fillStyle="#c6a17b";c.fillRect(12,-5,4,3);c.fillStyle="#171512";c.fillRect(14,-7,2,2);
-        c.fillStyle="#8b6545";c.fillRect(-16,-4,6,4);c.fillRect(-7,4,4,5);c.fillRect(5,4,4,5);
+        px(-15,-7,25,12,"#9a7049");px(-8,-11,15,7,"#b4875a");
+        px(7,-8,12,8,"#9a7049");px(16,-5,8,5,"#c49a6c");
+        px(8,-13,5,8,"#63442f");px(14,-12,5,7,"#63442f");
+        px(19,-4,3,3,"#171512");px(10,-6,2,2,"#f0d7a1");
+        px(-12,4,8,4,"#6e4b32");px(1,3,9,5,"#6e4b32");px(-20,-3,7,4,"#6e4b32");
       }else{
-        c.fillStyle="#aaa18a";c.fillRect(-10,-6,19,12);c.fillRect(5,-11,11,11);
-        c.beginPath();c.moveTo(6,-9);c.lineTo(7,-18);c.lineTo(13,-10);c.fill();
-        c.beginPath();c.moveTo(13,-10);c.lineTo(19,-17);c.lineTo(19,-7);c.fill();
-        c.fillStyle="#d7b9a2";c.fillRect(9,-10,3,3);c.fillRect(16,-9,2,3);
-        c.fillStyle="#171512";c.fillRect(11,-5,2,2);c.fillRect(17,-5,2,2);
-        c.fillStyle="#aaa18a";c.fillRect(-14,-4,6,4);c.fillRect(-7,4,4,5);c.fillRect(5,4,4,5);
+        px(-12,-7,22,13,"#99917f");px(-7,-11,15,6,"#b4aa95");
+        px(5,-13,7,8,"#99917f");px(12,-13,7,8,"#99917f");
+        px(7,-17,5,7,"#99917f");px(15,-17,5,7,"#99917f");
+        px(9,-10,3,3,"#d4a0a0");px(17,-10,3,3,"#d4a0a0");
+        px(11,-5,2,2,"#171512");px(18,-5,2,2,"#171512");px(13,-2,4,2,"#d9b6a4");
+        px(-18,-1,7,4,"#99917f");px(-19,-5,5,5,"#b4aa95");px(-7,4,7,4,"#99917f");
       }
-      c.fillStyle="#c6a36a";c.font="10px monospace";c.fillText("z",18,-16-i*3);c.restore();
+      c.fillStyle="#c6a36a";c.font="10px monospace";c.fillText("z",ox+22,oy-13-i*4);c.restore();
     });
     // Joueur, ombre et lampe torche.
     c.fillStyle="rgba(0,0,0,.62)";c.beginPath();c.ellipse(p.x,p.y+5,12,5,0,0,Math.PI*2);c.fill();
