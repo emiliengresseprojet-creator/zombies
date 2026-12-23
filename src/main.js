@@ -104,10 +104,11 @@ function render() {
   }
   $("day-controls").classList.toggle("hidden",s.phase !== "day");
   $("night-controls").classList.toggle("hidden",s.phase !== "night");
-  $("night-exploration").classList.toggle("hidden",s.phase !== "night");
+  $("night-exploration").classList.toggle("hidden",s.gameOver);
   $("day-layout").classList.toggle("hidden",s.phase !== "day");
   document.body.classList.toggle("night-mode", s.phase === "night" && !s.gameOver);
-  nightHall?.setActive(s.phase === "night" && !s.gameOver);
+  nightHall?.setActive(!s.gameOver);
+  nightHall?.setCompanions(s.survivors.filter(p => p.nightRole === "dog" || p.nightRole === "cat"));
   if (s.phase === "night") {
     const v = game.getCurrentVisitor();
     $("outside-report").textContent = s.outsideReport;
